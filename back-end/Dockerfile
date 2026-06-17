@@ -1,4 +1,7 @@
-FROM python:3.11-slim
+# ──────────────────────────────────────────────
+#  Stage 1: base — спільний шар
+# ──────────────────────────────────────────────
+FROM python:3.11-slim AS base
 
 WORKDIR /app
 
@@ -11,8 +14,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
-
 EXPOSE 8000
+
+# ──────────────────────────────────────────────
+#  Stage 2: development — hot-reload (docker compose)
+# ──────────────────────────────────────────────
+FROM base AS development
+
+# Код монтується через volume — не копіюємо
+CMD ["uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+
+# ──────────────────────────────────────────────
+#  Stage 3: production — статична збірка
+# ──────────────────────────────────────────────
+FROM base AS production
+
+COPY . .
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
