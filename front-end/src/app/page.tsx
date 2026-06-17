@@ -18,7 +18,8 @@ export default function Dashboard() {
       setOrders(o);
       setClients(c);
     } catch {
-      // silently fail — will show empty state
+      setOrders([]);
+      setClients([]);
     } finally {
       setLoading(false);
     }

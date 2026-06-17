@@ -50,23 +50,33 @@ export interface OrderCreate {
 // ──────────────────────────────────────────────
 //  Generic helpers
 // ──────────────────────────────────────────────
+const REQUEST_TIMEOUT = 8000; // 8 seconds
+
 async function request<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    const detail =
-      body?.detail || `Request failed with status ${res.status}`;
-    throw new Error(detail);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      ...options,
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      const detail =
+        body?.detail || `Request failed with status ${res.status}`;
+      throw new Error(detail);
+    }
+
+    return res.json();
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return res.json();
 }
 
 // ──────────────────────────────────────────────
