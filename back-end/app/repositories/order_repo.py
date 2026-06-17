@@ -2,6 +2,10 @@ from sqlalchemy.orm import Session
 from app.models import Order
 
 
+def get_all_orders(db: Session) -> list[Order]:
+    return db.query(Order).all()
+
+
 def save_order(db: Session, order: Order) -> Order:
     db.add(order)
     db.flush()

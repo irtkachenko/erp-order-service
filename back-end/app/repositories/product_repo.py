@@ -3,6 +3,10 @@ from app.models import Product
 from app.schemas import ProductCreate
 
 
+def get_all_products(db: Session) -> list[Product]:
+    return db.query(Product).all()
+
+
 def create_product(db: Session, schema: ProductCreate) -> Product:
     product = Product(
         name=schema.name,

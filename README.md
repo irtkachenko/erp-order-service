@@ -1,21 +1,6 @@
 # Light ERP — Order Service
 
-Модуль обліку замовлень. Python / FastAPI / PostgreSQL.
-
-## 📁 Структура
-
-```
-├── back-end/         # FastAPI + SQLAlchemy
-│   ├── app/
-│   │   ├── api/           # Роутери
-│   │   ├── services/      # Бізнес-логіка
-│   │   └── repositories/  # CRUD
-│   ├── Dockerfile
-│   └── requirements.txt
-├── front-end/        # React (в розробці)
-├── docker-compose.yml
-└── .gitignore
-```
+Модуль обліку замовлень. Python / FastAPI / PostgreSQL + Next.js / React / Tailwind.
 
 ## 🚀 Запуск (Docker Compose)
 
@@ -23,24 +8,62 @@
 docker compose up -d
 ```
 
-PostgreSQL піднімається в тому ж compose-стеку, `DATABASE_URL` передається автоматично.
-Зміни коду миттєво підхоплюються через hot-reload.
+| Сервіс    | URL                           |
+|-----------|-------------------------------|
+| Frontend  | http://localhost:3000         |
+| API       | http://localhost:8000         |
+| Swagger   | http://localhost:8000/docs    |
+| PostgreSQL| localhost:5432                |
 
-- API: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
+Код бекенду і фронтенду монтується з хости — зміни підхоплюються автоматично (hot-reload).
 
-## 🚀 Запуск без Docker
+## 📁 Структура
 
-```bash
-cd back-end
-python -m venv venv && venv\Scripts\activate  # Windows
-pip install -r requirements.txt
-cp .env.example .env                           # налаштувати DATABASE_URL
-uvicorn app.main:app --reload --port 8000
+```
+├── back-end/             # FastAPI + SQLAlchemy
+│   ├── app/
+│   │   ├── api/          # Роутери (GET/POST)
+│   │   ├── services/     # Бізнес-логіка
+│   │   └── repositories/ # CRUD (БД)
+│   ├── Dockerfile
+│   └── requirements.txt
+├── front-end/            # Next.js 14 + Tailwind
+│   ├── src/
+│   │   ├── app/          # Сторінки (App Router)
+│   │   ├── components/   # Sidebar, OrderForm
+│   │   └── lib/          # API клієнт
+│   └── Dockerfile
+├── docker-compose.yml
+└── .gitignore
 ```
 
-## 📦 Продакшн
+## 🏛 Архітектура бекенду
 
-```bash
-docker build -t erp-order-service -f back-end/Dockerfile --target production back-end/
-docker run -p 8000:8000 -e DATABASE_URL=postgresql://user:pass@host:5432/db erp-order-service
+```
+API (app/api/) → Services (app/services/) → Repositories (app/repositories/) → PostgreSQL
+```
+
+- **Routers** — тільки маршрутизація HTTP
+- **Services** — бізнес-логіка, валідація, HTTPException
+- **Repositories** — чисті SQLAlchemy запити
+
+## 🧪 API Endpoints
+
+| Метод | Шлях                           | Опис                    |
+|-------|--------------------------------|-------------------------|
+| GET   | `/clients/`                    | Список клієнтів         |
+| POST  | `/clients/`                    | Створити клієнта        |
+| GET   | `/products/`                   | Список товарів          |
+| POST  | `/products/`                   | Створити товар          |
+| GET   | `/orders/`                     | Список замовлень        |
+| POST  | `/orders/`                     | Створити замовлення     |
+| GET   | `/orders/{client_id}/orders/`  | Замовлення клієнта      |
+| GET   | `/health`                      | Health check            |
+
+## 🎨 Фронтенд (Linear-стиль)
+
+Темна тема, тонкі бордери (`border-zinc-800`), Inter font, мікроанімації.
+Компоненти:
+- **Sidebar** — навігація (Orders, Clients, Products)
+- **Dashboard** — статистика + таблиця замовлень
+- **OrderForm** — модальне вікно створення замовлення з вибором клієнта/товарів
