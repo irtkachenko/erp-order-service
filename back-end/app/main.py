@@ -1,11 +1,15 @@
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import engine
+from app.database import engine, wait_for_db
 from app.models import Base
 from app.api import clients, products, orders
 
-# Create all database tables
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
+
+# Wait for database to be ready, then create all tables
+wait_for_db()
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(

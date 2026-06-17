@@ -13,14 +13,22 @@ export default function Dashboard() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    const timeout = setTimeout(() => {
+      setLoading(false);
+      setOrders([]);
+      setClients([]);
+    }, 8000);
     try {
       const [o, c] = await Promise.all([getOrders(), getClients()]);
+      clearTimeout(timeout);
       setOrders(o);
       setClients(c);
     } catch {
+      clearTimeout(timeout);
       setOrders([]);
       setClients([]);
     } finally {
+      clearTimeout(timeout);
       setLoading(false);
     }
   }, []);

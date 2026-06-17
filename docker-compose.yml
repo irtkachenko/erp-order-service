@@ -1,12 +1,7 @@
-version: "3.9"
-
 services:
   db:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: erp_order_service
+    env_file: ./back-end/.env
     ports:
       - "5432:5432"
     volumes:
@@ -22,10 +17,11 @@ services:
       context: ./back-end
       dockerfile: Dockerfile
       target: development
-    ports:
-      - "8000:8000"
+    env_file: ./back-end/.env
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/erp_order_service
+    ports:
+      - "8000:8000"
     volumes:
       - ./back-end:/app
     depends_on:
@@ -41,14 +37,23 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: http://localhost:8000
     volumes:
       - ./front-end:/app
       - /app/node_modules
-      - /app/.next
     depends_on:
       - backend
     command: npm run dev
+
+  adminer:
+    image: adminer:latest
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles:
+      - admin
 
 volumes:
   pgdata:
