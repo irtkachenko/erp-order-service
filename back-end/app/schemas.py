@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field, EmailStr
-from decimal import Decimal
 
 
 # ──────────────────────────────────────────────
@@ -30,7 +29,7 @@ class ClientResponse(BaseModel):
 class ProductCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = Field(None, max_length=500)
-    price: Decimal = Field(..., gt=0, decimal_places=2, max_digits=10)
+    price: float = Field(..., gt=0, decimal_places=2, max_digits=10)
 
 
 class ProductResponse(BaseModel):
@@ -38,7 +37,7 @@ class ProductResponse(BaseModel):
     sku: str
     name: str
     description: str | None = None
-    price: Decimal
+    price: float
 
     model_config = {"from_attributes": True}
 
@@ -54,7 +53,7 @@ class OrderCreate(BaseModel):
 class OrderProductItem(BaseModel):
     id: int
     name: str
-    price: Decimal
+    price: float
 
     model_config = {"from_attributes": True}
 
@@ -62,7 +61,7 @@ class OrderProductItem(BaseModel):
 class OrderResponse(BaseModel):
     id: int
     client_id: int
-    total_price: Decimal
+    total_price: float
     products: list[OrderProductItem] = []
 
     model_config = {"from_attributes": True}

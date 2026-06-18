@@ -76,6 +76,7 @@ export default function ProductsPage() {
             <thead>
               <tr className="border-b border-zinc-800 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="px-5 py-3">ID</th>
+                <th className="px-5 py-3">SKU</th>
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Description</th>
                 <th className="px-5 py-3 text-right">Price</th>
@@ -90,6 +91,9 @@ export default function ProductsPage() {
                 >
                   <td className="px-5 py-3.5 font-mono text-xs text-zinc-500">
                     #{product.id}
+                  </td>
+                  <td className="px-5 py-3.5 font-mono text-xs text-zinc-400">
+                    {product.sku}
                   </td>
                   <td className="px-5 py-3.5 font-medium text-zinc-200">
                     <span className="flex items-center gap-2">
