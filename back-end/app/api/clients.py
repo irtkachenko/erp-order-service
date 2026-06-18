@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas import ClientCreate, ClientResponse
 from app.repositories import client_repo
+from app.services import client_service
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -16,5 +17,4 @@ def list_clients(db: Session = Depends(get_db)):
 
 @router.post("/", response_model=ClientResponse, status_code=201)
 def create_client(schema: ClientCreate, db: Session = Depends(get_db)):
-    client = client_repo.create_client(db, schema)
-    return ClientResponse.model_validate(client)
+    return client_service.create_new_client(db, schema)
