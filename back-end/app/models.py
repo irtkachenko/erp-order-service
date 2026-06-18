@@ -4,14 +4,12 @@ from sqlalchemy.orm import declarative_base, relationship
 Base = declarative_base()
 
 
-# Association table for Order <-> Product many-to-many relationship
 order_items = Table(
     "order_items",
     Base.metadata,
     Column("order_id", Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True),
     Column("product_id", Integer, ForeignKey("products.id", ondelete="CASCADE"), primary_key=True),
 )
-
 
 class Client(Base):
     __tablename__ = "clients"
@@ -44,3 +42,5 @@ class Order(Base):
 
     client = relationship("Client", back_populates="orders")
     products = relationship("Product", secondary=order_items, back_populates="orders")
+
+
