@@ -34,6 +34,7 @@ class ProductCreate(BaseModel):
 
 class ProductResponse(BaseModel):
     id: int
+    sku: str
     name: str
     description: str | None = None
     price: float

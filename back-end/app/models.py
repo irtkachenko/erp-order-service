@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Table, ForeignKey
+from sqlalchemy import Column, Integer, String, Numeric, Table, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
@@ -26,9 +26,10 @@ class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
+    sku = Column(String(50), unique=True, nullable=False, index=True)
     name = Column(String(255), nullable=False)
     description = Column(String(500), nullable=True)
-    price = Column(Float, nullable=False)
+    price = Column(Numeric(10, 2), nullable=False)
 
     orders = relationship("Order", secondary=order_items, back_populates="products")
 
@@ -38,9 +39,7 @@ class Order(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     client_id = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False)
-    total_price = Column(Float, nullable=False, default=0.0)
+    total_price = Column(Numeric(10, 2), nullable=False, default=0.0)
 
     client = relationship("Client", back_populates="orders")
     products = relationship("Product", secondary=order_items, back_populates="orders")
-
-
