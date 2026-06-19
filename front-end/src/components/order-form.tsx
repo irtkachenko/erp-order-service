@@ -11,11 +11,16 @@ interface OrderFormProps {
   onCreated: () => void;
 }
 
+interface SelectedProduct {
+  product_id: number;
+  quantity: number;
+}
+
 export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
   const [clients, setClients] = useState<Client[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<number | "">("");
-  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -28,15 +33,31 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
       .catch((err) => setError(err.message));
   }, []);
 
-  const subtotal = products
-    .filter((p) => selectedProductIds.includes(p.id))
-    .reduce((sum, p) => sum + p.price, 0);
+  const isSelected = (productId: number) =>
+    selectedProducts.some((sp) => sp.product_id === productId);
 
-  const toggleProduct = (id: number) => {
-    setSelectedProductIds((prev) =>
-      prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
+  const toggleProduct = (productId: number) => {
+    setSelectedProducts((prev) =>
+      isSelected(productId)
+        ? prev.filter((sp) => sp.product_id !== productId)
+        : [...prev, { product_id: productId, quantity: 1 }],
     );
   };
+
+  const updateQuantity = (productId: number, quantity: number) => {
+    setSelectedProducts((prev) =>
+      prev.map((sp) =>
+        sp.product_id === productId ? { ...sp, quantity: Math.max(1, quantity) } : sp,
+      ),
+    );
+  };
+
+  const productMap = new Map(products.map((p) => [p.id, p]));
+
+  const subtotal = selectedProducts.reduce((sum, sp) => {
+    const p = productMap.get(sp.product_id);
+    return sum + (p ? p.price * sp.quantity : 0);
+  }, 0);
 
   const handleSubmit = async () => {
     setError(null);
@@ -45,7 +66,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
       setError("Please select a client.");
       return;
     }
-    if (selectedProductIds.length === 0) {
+    if (selectedProducts.length === 0) {
       setError("At least one product must be selected.");
       return;
     }
@@ -54,7 +75,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
     try {
       await createOrder({
         client_id: Number(selectedClientId),
-        product_ids: selectedProductIds,
+        products: selectedProducts,
       });
       onCreated();
       onClose();
@@ -112,24 +133,25 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Products
           </label>
-          <div className="max-h-48 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900 p-1">
+          <div className="max-h-56 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900 p-1">
             {products.length === 0 && (
               <p className="p-3 text-center text-sm text-zinc-500">
                 No products available. Create one first.
               </p>
             )}
             {products.map((p) => {
-              const checked = selectedProductIds.includes(p.id);
+              const checked = isSelected(p.id);
+              const sel = selectedProducts.find((sp) => sp.product_id === p.id);
               return (
-                <label
+                <div
                   key={p.id}
-                  className={`flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm transition-colors ${
+                  className={`flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors ${
                     checked
                       ? "bg-zinc-800 text-zinc-100"
                       : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-300"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 flex-1 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -137,11 +159,39 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
                       className="h-4 w-4 rounded border-zinc-700 bg-zinc-800 text-accent-blue accent-blue-500"
                     />
                     <span>{p.name}</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {checked && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(p.id, (sel?.quantity ?? 1) - 1)
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded bg-zinc-700 text-xs text-zinc-300 hover:bg-zinc-600 disabled:opacity-30"
+                          disabled={(sel?.quantity ?? 1) <= 1}
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center tabular-nums text-zinc-200">
+                          {sel?.quantity ?? 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(p.id, (sel?.quantity ?? 1) + 1)
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded bg-zinc-700 text-xs text-zinc-300 hover:bg-zinc-600"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                    <span className="tabular-nums text-zinc-500 w-16 text-right">
+                      ${p.price.toFixed(2)}
+                    </span>
                   </div>
-                  <span className="tabular-nums text-zinc-500">
-                    ${p.price.toFixed(2)}
-                  </span>
-                </label>
+                </div>
               );
             })}
           </div>

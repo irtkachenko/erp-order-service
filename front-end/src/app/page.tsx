@@ -149,7 +149,9 @@ export default function Dashboard() {
                       `Client #${order.client_id}`}
                   </td>
                   <td className="px-5 py-3.5 text-zinc-400">
-                    {order.products.map((p) => p.name).join(", ")}
+                    {order.products
+                      .map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name))
+                      .join(", ")}
                   </td>
                   <td className="px-5 py-3.5 text-right font-medium tabular-nums text-zinc-100">
                     ${order.total_price.toFixed(2)}

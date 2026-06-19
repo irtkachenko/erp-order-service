@@ -7,6 +7,7 @@ export interface OrderProductItem {
   id: number;
   name: string;
   price: number;
+  quantity: number;
 }
 
 export interface Order {
@@ -16,9 +17,14 @@ export interface Order {
   products: OrderProductItem[];
 }
 
+export interface OrderProductInput {
+  product_id: number;
+  quantity: number;
+}
+
 export interface OrderCreate {
   client_id: number;
-  product_ids: number[];
+  products: OrderProductInput[];
 }
 
 // ──────────────────────────────────────────────

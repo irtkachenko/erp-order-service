@@ -184,8 +184,10 @@ function ClientRow({ client, idx }: { client: Client; idx: number }) {
                         <span className="font-mono text-xs text-zinc-500">
                           #{order.id}
                         </span>
-                        <span className="text-zinc-300">
-                          {order.products.map((p) => p.name).join(", ")}
+                      <span className="text-zinc-300">
+                          {order.products
+                            .map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name))
+                            .join(", ")}
                         </span>
                       </div>
                       <span className="font-medium tabular-nums text-zinc-100">

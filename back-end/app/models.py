@@ -1,15 +1,19 @@
-from sqlalchemy import Column, Integer, String, Numeric, Table, ForeignKey
+from sqlalchemy import Column, Integer, String, Numeric, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
 
 
-order_items = Table(
-    "order_items",
-    Base.metadata,
-    Column("order_id", Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True),
-    Column("product_id", Integer, ForeignKey("products.id", ondelete="CASCADE"), primary_key=True),
-)
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="RESTRICT"), primary_key=True)
+    quantity = Column(Integer, nullable=False, default=1)
+
+    order = relationship("Order", back_populates="order_items")
+    product = relationship("Product", back_populates="order_items")
+
 
 class Client(Base):
     __tablename__ = "clients"
@@ -31,7 +35,7 @@ class Product(Base):
     description = Column(String(500), nullable=True)
     price = Column(Numeric(10, 2), nullable=False)
 
-    orders = relationship("Order", secondary=order_items, back_populates="products")
+    order_items = relationship("OrderItem", back_populates="product")
 
 
 class Order(Base):
@@ -42,4 +46,4 @@ class Order(Base):
     total_price = Column(Numeric(10, 2), nullable=False, default=0.0)
 
     client = relationship("Client", back_populates="orders")
-    products = relationship("Product", secondary=order_items, back_populates="orders")
+    order_items = relationship("OrderItem", back_populates="order")

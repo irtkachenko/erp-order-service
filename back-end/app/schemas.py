@@ -45,15 +45,21 @@ class ProductResponse(BaseModel):
 # ──────────────────────────────────────────────
 #  Order schemas
 # ──────────────────────────────────────────────
+class OrderProductInput(BaseModel):
+    product_id: int = Field(..., gt=0)
+    quantity: int = Field(default=1, ge=1)
+
+
 class OrderCreate(BaseModel):
     client_id: int = Field(..., gt=0)
-    product_ids: list[int] = Field(..., min_length=1)
+    products: list[OrderProductInput] = Field(..., min_length=1)
 
 
 class OrderProductItem(BaseModel):
     id: int
     name: str
     price: float
+    quantity: int = 1
 
     model_config = {"from_attributes": True}
 
