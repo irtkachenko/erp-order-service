@@ -1,36 +1,44 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, Package, X, Loader2 } from "lucide-react";
-import { getProducts, createProduct, Product, ProductCreate } from "@/api/product";
+import { Plus, Package, X, Loader2, Edit2, Trash2 } from "lucide-react";
+import { getProducts, createProduct, updateProduct, deleteProduct, Product, ProductCreate } from "@/api/product";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
-    const timeout = setTimeout(() => {
-      setLoading(false);
-      setProducts([]);
-    }, 8000);
+  const fetchProducts = useCallback(async (signal?: AbortSignal) => {
     try {
-      const data = await getProducts();
-      clearTimeout(timeout);
+      const data = await getProducts({ signal });
       setProducts(data);
-    } catch {
-      clearTimeout(timeout);
-      setProducts([]);
+    } catch (err: any) {
+      if (err.name !== "AbortError") {
+        setProducts([]);
+      }
     } finally {
-      clearTimeout(timeout);
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchProducts();
+    const controller = new AbortController();
+    setLoading(true);
+    fetchProducts(controller.signal);
+    return () => controller.abort();
   }, [fetchProducts]);
+
+  const handleDeleteProduct = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this product?")) return;
+    try {
+      await deleteProduct(id);
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+    } catch (err: any) {
+      alert(err.message || "Failed to delete product.");
+    }
+  };
 
   return (
     <div className="p-8 animate-fade-in">
@@ -80,6 +88,7 @@ export default function ProductsPage() {
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Description</th>
                 <th className="px-5 py-3 text-right">Price</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -109,6 +118,24 @@ export default function ProductsPage() {
                   <td className="px-5 py-3.5 text-right font-medium tabular-nums text-zinc-100">
                     ${product.price.toFixed(2)}
                   </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => setEditingProduct(product)}
+                        className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+                        title="Edit Product"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteProduct(product.id)}
+                        className="rounded-md p-1.5 text-zinc-450 transition-colors hover:bg-red-950/40 hover:text-red-400"
+                        title="Delete Product"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -120,7 +147,16 @@ export default function ProductsPage() {
       {showForm && (
         <CreateProductModal
           onClose={() => setShowForm(false)}
-          onCreated={fetchProducts}
+          onCreated={() => fetchProducts()}
+        />
+      )}
+
+      {/* Edit product modal */}
+      {editingProduct && (
+        <EditProductModal
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onUpdated={() => fetchProducts()}
         />
       )}
     </div>
@@ -202,7 +238,7 @@ function CreateProductModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Widget Pro"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
           />
         </div>
 
@@ -216,7 +252,7 @@ function CreateProductModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="High-quality widget with premium finish"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
           />
         </div>
 
@@ -226,7 +262,7 @@ function CreateProductModal({
             Price
           </label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-505">
               $
             </span>
             <input
@@ -236,7 +272,7 @@ function CreateProductModal({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="0.00"
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
             />
           </div>
         </div>
@@ -260,6 +296,144 @@ function CreateProductModal({
               <Plus size={16} />
             )}
             {submitting ? "Creating…" : "Create Product"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EditProductModal({
+  product,
+  onClose,
+  onUpdated,
+}: {
+  product: Product;
+  onClose: () => void;
+  onUpdated: () => void;
+}) {
+  const [name, setName] = useState(product.name);
+  const [description, setDescription] = useState(product.description || "");
+  const [price, setPrice] = useState(product.price.toString());
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    setError(null);
+
+    if (!name.trim()) {
+      setError("Product name is required.");
+      return;
+    }
+
+    const priceNum = parseFloat(price);
+    if (isNaN(priceNum) || priceNum <= 0) {
+      setError("Price must be a positive number.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await updateProduct(product.id, {
+        name: name.trim(),
+        description: description.trim() || null,
+        price: priceNum,
+      });
+      onUpdated();
+      onClose();
+    } catch (err: any) {
+      setError(err.message || "Failed to update product.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
+        {/* Header */}
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-zinc-50">Edit Product</h2>
+          <button
+            onClick={onClose}
+            className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
+            {error}
+          </div>
+        )}
+
+        {/* Name */}
+        <div className="mb-4">
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
+            Name
+          </label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
+          />
+        </div>
+
+        {/* Description */}
+        <div className="mb-4">
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
+            Description <span className="text-zinc-600">(optional)</span>
+          </label>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
+          />
+        </div>
+
+        {/* Price */}
+        <div className="mb-5">
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
+            Price
+          </label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-505">
+              $
+            </span>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
+            />
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-3">
+          <button
+            onClick={onClose}
+            className="rounded-md px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={submitting}
+            className="flex items-center gap-2 rounded-md bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-50"
+          >
+            {submitting ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Plus size={16} />
+            )}
+            {submitting ? "Saving…" : "Save Changes"}
           </button>
         </div>
       </div>

@@ -14,7 +14,8 @@ frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    wait_for_db()
+    if not os.getenv("TESTING"):
+        wait_for_db()
     Base.metadata.create_all(bind=engine)
     logging.info("Database tables verified/created successfully.")
     
