@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────
-#  Python
+#  Python / Back-end
 # ──────────────────────────────────────────────
 __pycache__/
 *.py[cod]
@@ -16,28 +16,53 @@ build/
 venv/
 .venv/
 env/
+back-end/venv/
+back-end/.venv/
 
 # ──────────────────────────────────────────────
-#  Node.js / Frontend
+#  Node.js / Front-end
 # ──────────────────────────────────────────────
 node_modules/
 front-end/node_modules/
 front-end/build/
 front-end/dist/
+front-end/.next/
 .next/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-lock.yaml
+
+# TypeScript build cache
+*.tsbuildinfo
+front-end/tsconfig.tsbuildinfo
 
 # ──────────────────────────────────────────────
-#  Environment files (secrets)
+#  Environment files (secrets) — NEVER commit these
 # ──────────────────────────────────────────────
+
+# Generic patterns (catch-all)
 .env
 .env.local
-.env.production
 .env.development
-*.env.local
+.env.staging
+.env.production
+
+# Explicit paths (belt-and-suspenders for monorepo)
+back-end/.env
+back-end/.env.local
+back-end/.env.development
+back-end/.env.staging
+back-end/.env.production
+front-end/.env
+front-end/.env.local
+front-end/.env.development
+front-end/.env.staging
+front-end/.env.production
+
+# Keep example templates — these ARE safe to commit
+!.env.example
+!back-end/.env.example
+!front-end/.env.example
 
 # ──────────────────────────────────────────────
 #  IDE / Editor
@@ -47,8 +72,6 @@ pnpm-lock.yaml
 *.swp
 *.swo
 *~
-.DS_Store
-Thumbs.db
 
 # ──────────────────────────────────────────────
 #  Docker
@@ -63,12 +86,3 @@ docker-compose.override.yml
 Thumbs.db
 desktop.ini
 *.log
-
-# ──────────────────────────────────────────────
-#  Project-specific
-# ──────────────────────────────────────────────
-back-end/.env
-back-end/venv/
-
-# Keep .env.example (template, not secrets)
-!.env.example
