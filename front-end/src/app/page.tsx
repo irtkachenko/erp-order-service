@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Plus, DollarSign, ShoppingCart, Users } from "lucide-react";
-import { getOrders, getClients, Order, Client } from "@/lib/api";
+import { getOrders, Order } from "@/api/order";
+import { getClients, Client } from "@/api/client";
 import OrderForm from "@/components/order-form";
 
 export default function Dashboard() {

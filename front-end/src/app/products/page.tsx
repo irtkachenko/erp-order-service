@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Package, X, Loader2 } from "lucide-react";
-import { getProducts, createProduct, Product, ProductCreate } from "@/lib/api";
+import { getProducts, createProduct, Product, ProductCreate } from "@/api/product";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);

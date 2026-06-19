@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Users, Mail, Phone, X, Loader2, ShoppingBag } from "lucide-react";
-import { getClients, createClient, getOrdersByClientId, Client, Order, ClientCreate } from "@/lib/api";
+import { getClients, createClient, Client, ClientCreate } from "@/api/client";
+import { getOrdersByClientId, Order } from "@/api/order";
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);

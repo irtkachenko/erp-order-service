@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { X, Plus, Loader2 } from "lucide-react";
-import { getClients, getProducts, createOrder, Client, Product } from "@/lib/api";
+import { getClients, Client } from "@/api/client";
+import { getProducts, Product } from "@/api/product";
+import { createOrder } from "@/api/order";
 
 interface OrderFormProps {
   onClose: () => void;
