@@ -10,15 +10,12 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
-# SQLite (used in tests) does not support pool_size / max_overflow
-_is_sqlite = DATABASE_URL.startswith("sqlite")
-_engine_kwargs: dict = {"pool_pre_ping": True}
-if not _is_sqlite:
-    _engine_kwargs.update({"pool_size": 5, "max_overflow": 10})
-if _is_sqlite:
-    _engine_kwargs["connect_args"] = {"check_same_thread": False}
-
-engine = create_engine(DATABASE_URL, **_engine_kwargs)
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=10,
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
