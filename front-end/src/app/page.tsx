@@ -1,35 +1,38 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, DollarSign, ShoppingCart, Users } from "lucide-react";
-import { getOrders, Order } from "@/api/order";
+import { Plus, DollarSign, ShoppingCart, Users, Trash2 } from "lucide-react";
+import { getOrders, deleteOrder, Order } from "@/api/order";
 import { getClients, Client } from "@/api/client";
 import OrderForm from "@/components/order-form";
 
 export default function Dashboard() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
+  const [orders, setOrders]     = useState<Order[]>([]);
+  const [clients, setClients]   = useState<Client[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading]   = useState(true);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchData = useCallback(async () => {
+    const controller = new AbortController();
+    const timeoutId  = setTimeout(() => controller.abort(), 8000);
+
     setLoading(true);
-    const timeout = setTimeout(() => {
-      setLoading(false);
-      setOrders([]);
-      setClients([]);
-    }, 8000);
     try {
-      const [o, c] = await Promise.all([getOrders(), getClients()]);
-      clearTimeout(timeout);
+      const [o, c] = await Promise.all([
+        getOrders({ signal: controller.signal }),
+        getClients({ signal: controller.signal }),
+      ]);
       setOrders(o);
       setClients(c);
-    } catch {
-      clearTimeout(timeout);
+    } catch (err) {
+      if (err instanceof Error && err.name !== "AbortError") {
+        console.error("Failed to fetch data:", err.message);
+      }
       setOrders([]);
       setClients([]);
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, []);
@@ -38,26 +41,26 @@ export default function Dashboard() {
     fetchData();
   }, [fetchData]);
 
-  const totalRevenue = orders.reduce((sum, o) => sum + o.total_price, 0);
-  const totalOrders = orders.length;
+  const handleDeleteOrder = async (id: number) => {
+    setDeletingId(id);
+    try {
+      await deleteOrder(id);
+      setOrders((prev) => prev.filter((o) => o.id !== id));
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : "Failed to delete order");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const totalRevenue  = orders.reduce((sum, o) => sum + o.total_price, 0);
+  const totalOrders   = orders.length;
   const activeClients = clients.length;
 
   const stats = [
-    {
-      label: "Total Revenue",
-      value: `$${totalRevenue.toFixed(2)}`,
-      icon: DollarSign,
-    },
-    {
-      label: "Total Orders",
-      value: String(totalOrders),
-      icon: ShoppingCart,
-    },
-    {
-      label: "Active Clients",
-      value: String(activeClients),
-      icon: Users,
-    },
+    { label: "Total Revenue", value: `$${totalRevenue.toFixed(2)}`, icon: DollarSign },
+    { label: "Total Orders",  value: String(totalOrders),           icon: ShoppingCart },
+    { label: "Active Clients", value: String(activeClients),        icon: Users },
   ];
 
   return (
@@ -65,12 +68,8 @@ export default function Dashboard() {
       {/* Header */}
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
-            Orders
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Manage and track all customer orders
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Orders</h1>
+          <p className="mt-1 text-sm text-zinc-500">Manage and track all customer orders</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
@@ -96,9 +95,7 @@ export default function Dashboard() {
                   {stat.label}
                 </span>
               </div>
-              <p className="text-2xl font-semibold tabular-nums text-zinc-50">
-                {stat.value}
-              </p>
+              <p className="text-2xl font-semibold tabular-nums text-zinc-50">{stat.value}</p>
             </div>
           );
         })}
@@ -107,9 +104,7 @@ export default function Dashboard() {
       {/* Orders table */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/30">
         <div className="border-b border-zinc-800 px-5 py-3">
-          <h2 className="text-sm font-medium text-zinc-400">
-            All Orders
-          </h2>
+          <h2 className="text-sm font-medium text-zinc-400">All Orders</h2>
         </div>
 
         {loading ? (
@@ -120,9 +115,7 @@ export default function Dashboard() {
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <ShoppingCart size={32} className="mb-3 text-zinc-700" strokeWidth={1} />
             <p className="text-sm font-medium text-zinc-500">No orders yet</p>
-            <p className="mt-1 text-xs text-zinc-600">
-              Create your first order to get started.
-            </p>
+            <p className="mt-1 text-xs text-zinc-600">Create your first order to get started.</p>
           </div>
         ) : (
           <table className="w-full">
@@ -130,8 +123,9 @@ export default function Dashboard() {
               <tr className="border-b border-zinc-800 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="px-5 py-3">ID</th>
                 <th className="px-5 py-3">Client</th>
-                <th className="px-5 py-3">Products</th>
+                <th className="px-5 py-3">Items</th>
                 <th className="px-5 py-3 text-right">Total</th>
+                <th className="px-5 py-3" />
               </tr>
             </thead>
             <tbody>
@@ -141,20 +135,28 @@ export default function Dashboard() {
                   className="border-b border-zinc-800/50 text-sm transition-colors last:border-0 hover:bg-zinc-800/30"
                   style={{ animationDelay: `${idx * 30}ms` }}
                 >
-                  <td className="px-5 py-3.5 font-mono text-xs text-zinc-500">
-                    #{order.id}
-                  </td>
+                  <td className="px-5 py-3.5 font-mono text-xs text-zinc-500">#{order.id}</td>
                   <td className="px-5 py-3.5 font-medium text-zinc-200">
                     {clients.find((c) => c.id === order.client_id)?.name ??
                       `Client #${order.client_id}`}
                   </td>
                   <td className="px-5 py-3.5 text-zinc-400">
-                    {order.products
-                      .map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name))
+                    {order.items
+                      .map((i) => (i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name))
                       .join(", ")}
                   </td>
                   <td className="px-5 py-3.5 text-right font-medium tabular-nums text-zinc-100">
                     ${order.total_price.toFixed(2)}
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <button
+                      onClick={() => handleDeleteOrder(order.id)}
+                      disabled={deletingId === order.id}
+                      aria-label={`Delete order #${order.id}`}
+                      className="rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-red-950/60 hover:text-red-400 disabled:opacity-40"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </td>
                 </tr>
               ))}

@@ -2,12 +2,30 @@ from sqlalchemy.orm import Session, joinedload
 from app.models import Order, OrderItem
 
 
-def get_all_orders(db: Session) -> list[Order]:
+def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
     return (
         db.query(Order)
-        .options(
-            joinedload(Order.order_items).joinedload(OrderItem.product)
-        )
+        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+
+def get_order_by_id(db: Session, order_id: int) -> Order | None:
+    return (
+        db.query(Order)
+        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .filter(Order.id == order_id)
+        .first()
+    )
+
+
+def get_orders_by_client_id(db: Session, client_id: int) -> list[Order]:
+    return (
+        db.query(Order)
+        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .filter(Order.client_id == client_id)
         .all()
     )
 
@@ -18,12 +36,6 @@ def save_order(db: Session, order: Order) -> Order:
     return order
 
 
-def get_orders_by_client_id(db: Session, client_id: int) -> list[Order]:
-    return (
-        db.query(Order)
-        .filter(Order.client_id == client_id)
-        .options(
-            joinedload(Order.order_items).joinedload(OrderItem.product)
-        )
-        .all()
-    )
+def delete_order(db: Session, order: Order) -> None:
+    db.delete(order)
+    db.flush()

@@ -7,10 +7,16 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   });
 
   if (!res.ok) {
-    const body = await res.json();
-    const errorText = body?.detail || `Помилка сервера: ${res.status}`;
+    const body = await res.json().catch(() => ({}));
+    const detail = body?.detail;
+    const errorText = Array.isArray(detail)
+      ? (detail[0]?.msg ?? `Помилка сервера: ${res.status}`)
+      : (detail ?? `Помилка сервера: ${res.status}`);
     throw new Error(errorText);
   }
+
+  // 204 No Content — no body to parse
+  if (res.status === 204) return undefined as unknown as T;
 
   return res.json();
 }

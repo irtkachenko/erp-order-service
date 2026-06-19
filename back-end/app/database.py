@@ -1,6 +1,7 @@
 import os
 import time
 import logging
+from typing import Generator
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.exc import OperationalError
@@ -9,7 +10,15 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=10)
+# SQLite (used in tests) does not support pool_size / max_overflow
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+_engine_kwargs: dict = {"pool_pre_ping": True}
+if not _is_sqlite:
+    _engine_kwargs.update({"pool_size": 5, "max_overflow": 10})
+if _is_sqlite:
+    _engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -35,7 +44,7 @@ def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
                 raise
 
 
-def get_db() -> Session:
+def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency that provides a database session."""
     session = SessionLocal()
     try:
