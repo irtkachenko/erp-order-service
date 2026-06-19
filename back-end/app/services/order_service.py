@@ -8,7 +8,6 @@ from app.models import Order, OrderItem
 
 
 def order_to_response(order: Order) -> OrderResponse:
-    """Shared mapper: Order ORM → OrderResponse Pydantic."""
     return OrderResponse(
         id=order.id,
         client_id=order.client_id,
@@ -26,7 +25,6 @@ def order_to_response(order: Order) -> OrderResponse:
 
 
 def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
-    # ── Валідація клієнта ──────────────────────────────────────
     if order_data.client_id <= 0:
         raise HTTPException(status_code=400, detail="Invalid client_id")
 
@@ -37,7 +35,6 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
             detail=f"Client with id={order_data.client_id} not found",
         )
 
-    # ── Валідація списку товарів ──────────────────────────────
     if not order_data.products:
         raise HTTPException(
             status_code=400,
@@ -45,7 +42,6 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
         )
 
     # ── Агрегуємо дублікати продуктів, якщо менеджер надіслав товар двома рядками ──
-    # Замість сирого списку робимо мапу {product_id: total_quantity}
     aggregated_quantities: dict[int, int] = {}
     for p in order_data.products:
         if p.quantity <= 0:

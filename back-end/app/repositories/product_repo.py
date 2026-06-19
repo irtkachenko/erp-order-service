@@ -2,6 +2,10 @@ from sqlalchemy.orm import Session
 from app.models import Product
 
 
+def get_product_by_sku(db: Session, sku: str) -> Product | None:
+    return db.query(Product).filter(Product.sku == sku).first()
+
+
 def get_all_products(db: Session) -> list[Product]:
     return db.query(Product).all()
 
