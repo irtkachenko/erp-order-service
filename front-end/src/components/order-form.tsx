@@ -15,7 +15,7 @@ interface OrderFormProps {
 interface SelectedItem {
   productId: number;
   quantity: number;
-  price: number;
+  price: string;
   name: string;
 }
 
@@ -165,7 +165,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
                 >
                   <div className="flex flex-col">
                     <span className="font-medium">{p.name}</span>
-                    <span className="text-xs text-zinc-500">${p.price.toFixed(2)} each</span>
+                    <span className="text-xs text-zinc-500">${p.price} each</span>
                   </div>
 
                   <div className="flex items-center gap-3">

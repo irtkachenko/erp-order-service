@@ -116,7 +116,7 @@ export default function ProductsPage() {
                     )}
                   </td>
                   <td className="px-5 py-3.5 text-right font-medium tabular-nums text-zinc-100">
-                    ${product.price.toFixed(2)}
+                    ${product.price}
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="flex items-center justify-end gap-2">
@@ -314,7 +314,7 @@ function EditProductModal({
 }) {
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description || "");
-  const [price, setPrice] = useState(product.price.toString());
+  const [price, setPrice] = useState(product.price);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 

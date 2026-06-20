@@ -1,5 +1,5 @@
 from decimal import Decimal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, field_serializer
 
 
 class ProductCreate(BaseModel):
@@ -15,10 +15,14 @@ class ProductUpdate(BaseModel):
 
 
 class ProductResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id:          int
     sku:         str
     name:        str
     description: str | None = None
     price:       Decimal
 
-    model_config = {"from_attributes": True}
+    @field_serializer("price")
+    def serialize_decimal(self, v: Decimal, _info) -> str:
+        return str(v)
