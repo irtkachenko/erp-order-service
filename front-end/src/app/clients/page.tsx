@@ -238,7 +238,7 @@ function ClientRow({
                         </span>
                       </div>
                       <span className="font-medium tabular-nums text-zinc-100">
-                        ${order.total_price.toFixed(2)}
+                        ${order.total_price}
                       </span>
                     </div>
                   ))}

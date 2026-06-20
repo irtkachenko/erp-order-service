@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Plus, DollarSign, ShoppingCart, Users, Trash2 } from "lucide-react";
-import { getOrders, deleteOrder, Order } from "@/api/order";
+import { getOrders, deleteOrder, Order, sumStringPrices } from "@/api/order";
 import { getClients, Client } from "@/api/client";
 import OrderForm from "@/components/order-form";
 
@@ -53,12 +53,12 @@ export default function Dashboard() {
     }
   };
 
-  const totalRevenue  = orders.reduce((sum, o) => sum + o.total_price, 0);
+  const totalRevenue  = sumStringPrices(orders.map((o) => o.total_price));
   const totalOrders   = orders.length;
   const activeClients = clients.length;
 
   const stats = [
-    { label: "Total Revenue", value: `$${totalRevenue.toFixed(2)}`, icon: DollarSign },
+    { label: "Total Revenue", value: `$${totalRevenue}`, icon: DollarSign },
     { label: "Total Orders",  value: String(totalOrders),           icon: ShoppingCart },
     { label: "Active Clients", value: String(activeClients),        icon: Users },
   ];
@@ -146,7 +146,7 @@ export default function Dashboard() {
                       .join(", ")}
                   </td>
                   <td className="px-5 py-3.5 text-right font-medium tabular-nums text-zinc-100">
-                    ${order.total_price.toFixed(2)}
+                    ${order.total_price}
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <button
