@@ -92,4 +92,10 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
     )
 
     saved = order_repo.save_order(db, order)
+    db.commit()
     return build_order_response(saved)
+
+
+def delete_order(db: Session, order: Order) -> None:
+    order_repo.delete_order(db, order)
+    db.commit()

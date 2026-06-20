@@ -33,6 +33,7 @@ def create_new_product(db: Session, schema: ProductCreate) -> ProductResponse:
         product = Product(**schema.model_dump(), sku=sku)
         try:
             saved = product_repo.create_product(db, product)
+            db.commit()
             return ProductResponse.model_validate(saved)
         except IntegrityError:
             db.rollback()
@@ -44,6 +45,7 @@ def update_product(db: Session, product: Product, schema: ProductUpdate) -> Prod
     data = schema.model_dump(exclude_unset=True)
     try:
         updated = product_repo.update_product(db, product, data)
+        db.commit()
         return ProductResponse.model_validate(updated)
     except IntegrityError:
         db.rollback()
@@ -58,6 +60,7 @@ def update_product(db: Session, product: Product, schema: ProductUpdate) -> Prod
 def delete_product(db: Session, product: Product) -> None:
     try:
         product_repo.delete_product(db, product)
+        db.commit()
     except IntegrityError:
         db.rollback()
         logger.exception(

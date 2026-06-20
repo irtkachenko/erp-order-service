@@ -36,4 +36,4 @@ def delete_order(
     order = order_repo.get_order_by_id(db, order_id)
     if order is None:
         raise OrderNotFound(order_id)
-    order_repo.delete_order(db, order)
+    order_service.delete_order(db, order)

@@ -37,6 +37,7 @@ def create_new_client(db: Session, schema: ClientCreate) -> ClientResponse:
     try:
         client = Client(**schema.model_dump())
         saved = client_repo.create_client(db, client)
+        db.commit()
         return ClientResponse.model_validate(saved)
     except IntegrityError:
         db.rollback()
@@ -52,6 +53,7 @@ def update_client(db: Session, client: Client, schema: ClientUpdate) -> ClientRe
     data = schema.model_dump(exclude_unset=True)
     try:
         updated = client_repo.update_client(db, client, data)
+        db.commit()
         return ClientResponse.model_validate(updated)
     except IntegrityError:
         db.rollback()
@@ -61,3 +63,13 @@ def update_client(db: Session, client: Client, schema: ClientUpdate) -> ClientRe
             schema.email,
         )
         raise ClientConflict("Клієнт з таким email або телефоном вже існує.")
+
+
+def delete_client(db: Session, client: Client) -> None:
+    try:
+        client_repo.delete_client(db, client)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        logger.exception("Client deletion failed (id=%d)", client.id)
+        raise ClientConflict("Не вдалося видалити клієнта.")

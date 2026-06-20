@@ -1,5 +1,5 @@
 from decimal import Decimal
-from pydantic import BaseModel, Field, AliasPath, field_serializer
+from pydantic import BaseModel, Field, AliasPath, ConfigDict, field_serializer
 
 
 class OrderItemCreate(BaseModel):
@@ -13,12 +13,12 @@ class OrderCreate(BaseModel):
 
 
 class OrderItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     product_id: int
+    name:       str = Field(validation_alias=AliasPath("product", "name"))
     quantity:   int
     unit_price: Decimal
-    name: str = Field(validation_alias=AliasPath("product", "name"))
-
-    model_config = {"from_attributes": True}
 
     @field_serializer("unit_price")
     def serialize_decimal(self, v: Decimal, _info) -> str:
@@ -26,12 +26,12 @@ class OrderItemResponse(BaseModel):
 
 
 class OrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id:          int
     client_id:   int
     total_price: Decimal
     items:       list[OrderItemResponse] = []
-
-    model_config = {"from_attributes": True}
 
     @field_serializer("total_price")
     def serialize_decimal(self, v: Decimal, _info) -> str:

@@ -40,7 +40,7 @@ def delete_client(
     db:        Session = Depends(get_db),
 ):
     client = client_service.require_client(db, client_id)
-    client_repo.delete_client(db, client)
+    client_service.delete_client(db, client)
 
 
 @router.get("/{client_id}/orders", response_model=list[OrderResponse])
