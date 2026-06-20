@@ -22,7 +22,8 @@ class Product(Base):
     sku         = Column(String(50), unique=True, nullable=False, index=True)
     name        = Column(String(255), nullable=False)
     description = Column(String(500), nullable=True)
-    price       = Column(Numeric(10, 2), nullable=False)
+
+    price       = Column(Numeric(10, 2, asdecimal=True), nullable=False)
 
 
 class OrderItem(Base):
@@ -32,7 +33,7 @@ class OrderItem(Base):
     order_id   = Column(Integer, ForeignKey("orders.id",   ondelete="CASCADE"),  nullable=False)
     product_id = Column(Integer, ForeignKey("products.id", ondelete="RESTRICT"), nullable=False)
     quantity   = Column(Integer, nullable=False, default=1)
-    unit_price = Column(Numeric(10, 2), nullable=False)  # ціна на момент замовлення
+    unit_price = Column(Numeric(10, 2, asdecimal=True), nullable=False)  # ціна на момент замовлення
 
     order   = relationship("Order",   back_populates="items")
     product = relationship("Product")
@@ -43,7 +44,7 @@ class Order(Base):
 
     id          = Column(Integer, primary_key=True, index=True)
     client_id   = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False)
-    total_price = Column(Numeric(10, 2), nullable=False, default=0)
+    total_price = Column(Numeric(10, 2, asdecimal=True), nullable=False, default=0)
 
     client = relationship("Client", back_populates="orders")
     items  = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")

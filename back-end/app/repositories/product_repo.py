@@ -3,7 +3,7 @@ from app.models import Product
 
 
 def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[Product]:
-    return db.query(Product).offset(skip).limit(limit).all()
+    return db.query(Product).order_by(Product.id.asc()).offset(skip).limit(limit).all()
 
 
 def get_product_by_id(db: Session, product_id: int) -> Product | None:

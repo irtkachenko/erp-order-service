@@ -16,7 +16,7 @@ def get_client_by_email_or_phone(
 
 
 def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]:
-    return db.query(Client).offset(skip).limit(limit).all()
+    return db.query(Client).order_by(Client.id.asc()).offset(skip).limit(limit).all()
 
 
 def create_client(db: Session, client: Client) -> Client:

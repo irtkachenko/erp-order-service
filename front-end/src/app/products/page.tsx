@@ -129,7 +129,7 @@ export default function ProductsPage() {
                       </button>
                       <button
                         onClick={() => handleDeleteProduct(product.id)}
-                        className="rounded-md p-1.5 text-zinc-450 transition-colors hover:bg-red-950/40 hover:text-red-400"
+                        className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-red-950/40 hover:text-red-400"
                         title="Delete Product"
                       >
                         <Trash2 size={14} />
@@ -238,7 +238,7 @@ function CreateProductModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Widget Pro"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
           />
         </div>
 
@@ -252,7 +252,7 @@ function CreateProductModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="High-quality widget with premium finish"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
           />
         </div>
 
@@ -262,7 +262,7 @@ function CreateProductModal({
             Price
           </label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-505">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
               $
             </span>
             <input
@@ -272,7 +272,7 @@ function CreateProductModal({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="0.00"
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-650 focus:border-zinc-600"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-600"
             />
           </div>
         </div>
@@ -401,7 +401,7 @@ function EditProductModal({
             Price
           </label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-505">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
               $
             </span>
             <input

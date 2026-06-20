@@ -11,6 +11,7 @@ build/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+back-end/test.db
 
 # Virtual environments
 venv/

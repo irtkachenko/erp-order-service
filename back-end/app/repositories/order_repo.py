@@ -6,6 +6,7 @@ def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
     return (
         db.query(Order)
         .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .order_by(Order.id.desc())
         .offset(skip)
         .limit(limit)
         .all()
@@ -26,6 +27,7 @@ def get_orders_by_client_id(db: Session, client_id: int) -> list[Order]:
         db.query(Order)
         .options(joinedload(Order.items).joinedload(OrderItem.product))
         .filter(Order.client_id == client_id)
+        .order_by(Order.id.desc())
         .all()
     )
 
