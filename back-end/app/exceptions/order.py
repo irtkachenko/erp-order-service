@@ -1,4 +1,4 @@
-from .base import NotFoundError, BadRequestError
+from .base import NotFoundError, BadRequestError, ConflictError
 
 
 class OrderNotFound(NotFoundError):
@@ -7,5 +7,10 @@ class OrderNotFound(NotFoundError):
 
 
 class InvalidOrder(BadRequestError):
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+
+
+class OrderConflict(ConflictError):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)

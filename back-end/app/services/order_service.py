@@ -1,11 +1,16 @@
+import logging
 from collections import defaultdict
 from decimal import Decimal
+
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.schemas import OrderCreate, OrderResponse
 from app.repositories import client_repo, product_repo, order_repo
 from app.models import Order, OrderItem, Product
-from app.exceptions import ClientNotFound, ProductsNotFound
+from app.exceptions import ClientNotFound, ProductsNotFound, OrderConflict
+
+logger = logging.getLogger(__name__)
 
 
 def build_order_response(order: Order) -> OrderResponse:
@@ -91,11 +96,27 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
         items=order_items,
     )
 
-    saved = order_repo.save_order(db, order)
-    db.commit()
-    return build_order_response(saved)
+    try:
+        saved = order_repo.save_order(db, order)
+        db.commit()
+        return build_order_response(saved)
+    except IntegrityError:
+        db.rollback()
+        logger.exception(
+            "Order creation failed (client_id=%d)",
+            order_data.client_id,
+        )
+        raise OrderConflict("Не вдалося створити замовлення через помилку цілісності даних.")
 
 
 def delete_order(db: Session, order: Order) -> None:
-    order_repo.delete_order(db, order)
-    db.commit()
+    try:
+        order_repo.delete_order(db, order)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        logger.exception(
+            "Order deletion failed (id=%d)",
+            order.id,
+        )
+        raise OrderConflict("Не вдалося видалити замовлення через наявність пов'язаних даних.")
