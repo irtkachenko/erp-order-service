@@ -9,9 +9,6 @@ def get_client_by_id(db: Session, client_id: int) -> Client | None:
 def get_client_by_email_or_phone(
     db: Session, email: str, phone: str | None
 ) -> Client | None:
-    """Return the first client matching the given email OR phone.
-    Phone is only included in the filter when it is not None/empty —
-    otherwise every client without a phone would match."""
     conditions = [Client.email == email]
     if phone:
         conditions.append(Client.phone == phone)

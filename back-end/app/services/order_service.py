@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas import OrderCreate, OrderResponse
 from app.repositories import client_repo, product_repo, order_repo
-from app.models import Order, OrderItem
+from app.models import Order, OrderItem, Product
 from app.exceptions import ClientNotFound, ProductsNotFound
 
 
@@ -32,7 +32,7 @@ def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
     return dict(aggregated)
 
 
-def _validate_products(db: Session, product_ids: list[int]) -> dict[int, object]:
+def _validate_products(db: Session, product_ids: list[int]) -> dict[int, Product]:
     """Fetch products by ids and raise ProductsNotFound if any are missing.
 
     Returns a mapping {product_id: Product}."""
@@ -46,7 +46,7 @@ def _validate_products(db: Session, product_ids: list[int]) -> dict[int, object]
 
 
 def _build_order_items(
-    products_map: dict[int, object],
+    products_map: dict[int, Product],
     aggregated: dict[int, int],
 ) -> tuple[list[OrderItem], Decimal]:
     """Create OrderItem ORM objects and calculate total price."""
