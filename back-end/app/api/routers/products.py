@@ -1,5 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.exc import IntegrityError
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -20,7 +19,7 @@ def list_products(
     return [ProductResponse.model_validate(p) for p in products]
 
 
-@router.post("/", response_model=ProductResponse, status_code=201)
+@router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 def create_product(schema: ProductCreate, db: Session = Depends(get_db)):
     return product_service.create_new_product(db, schema)
 
@@ -31,25 +30,14 @@ def update_product(
     schema:     ProductUpdate,
     db:         Session = Depends(get_db),
 ):
-    product = product_repo.get_product_by_id(db, product_id)
-    if product is None:
-        raise HTTPException(status_code=404, detail=f"Product with id={product_id} not found")
+    product = product_service.require_product(db, product_id)
     return product_service.update_product(db, product, schema)
 
 
-@router.delete("/{product_id}", status_code=204)
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_product(
     product_id: int,
     db:         Session = Depends(get_db),
 ):
-    product = product_repo.get_product_by_id(db, product_id)
-    if product is None:
-        raise HTTPException(status_code=404, detail=f"Product with id={product_id} not found")
-    try:
-        product_repo.delete_product(db, product)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Cannot delete product that is referenced by existing orders.",
-        )
+    product = product_service.require_product(db, product_id)
+    product_service.delete_product(db, product)

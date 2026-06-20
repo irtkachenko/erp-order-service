@@ -1,65 +1,90 @@
-from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from collections import defaultdict
 from decimal import Decimal
+from sqlalchemy.orm import Session
 
-from app.schemas import OrderCreate, OrderResponse, OrderItemResponse
+from app.schemas import OrderCreate, OrderResponse
 from app.repositories import client_repo, product_repo, order_repo
 from app.models import Order, OrderItem
+from app.exceptions import ClientNotFound, ProductsNotFound
 
 
 def build_order_response(order: Order) -> OrderResponse:
-    # Convert an Order ORM object into an OrderResponse schema.
-    return OrderResponse(
-        id=order.id,
-        client_id=order.client_id,
-        total_price=order.total_price,
-        items=[
-            OrderItemResponse(
-                product_id=item.product_id,
-                name=item.product.name,
-                quantity=item.quantity,
-                unit_price=item.unit_price,
+    """Convert an Order ORM object into an OrderResponse schema."""
+    return OrderResponse.model_validate(order)
+
+
+def _validate_client(db: Session, client_id: int) -> None:
+    """Raise ClientNotFound if the client does not exist."""
+    client = client_repo.get_client_by_id(db, client_id)
+    if client is None:
+        raise ClientNotFound(client_id)
+
+
+def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
+    """Aggregate duplicate product_ids.
+
+    Quantity validation is already enforced by the Pydantic schema
+    (gt=0), so no explicit check is needed here.
+    """
+    aggregated: dict[int, int] = defaultdict(int)
+    for item in order_data.items:
+        aggregated[item.product_id] += item.quantity
+    return dict(aggregated)
+
+
+def _validate_products(db: Session, product_ids: list[int]) -> dict[int, object]:
+    """Fetch products by ids and raise ProductsNotFound if any are missing.
+
+    Returns a mapping {product_id: Product}."""
+    products = product_repo.get_products_by_ids(db, product_ids)
+    if len(products) != len(product_ids):
+        found_ids = {p.id for p in products}
+        missing = sorted(set(product_ids) - found_ids)
+        raise ProductsNotFound(missing)
+
+    return {p.id: p for p in products}
+
+
+def _build_order_items(
+    products_map: dict[int, object],
+    aggregated: dict[int, int],
+) -> tuple[list[OrderItem], Decimal]:
+    """Create OrderItem ORM objects and calculate total price."""
+    order_items: list[OrderItem] = []
+    total_price = Decimal("0.00")
+
+    for prod_id, qty in aggregated.items():
+        product = products_map[prod_id]
+        # SQLAlchemy Numeric(asdecimal=True) returns Decimal
+        price_snapshot = product.price
+        line_total = price_snapshot * qty
+        total_price += line_total
+
+        order_items.append(
+            OrderItem(
+                product_id=prod_id,
+                quantity=qty,
+                unit_price=price_snapshot,
             )
-            for item in order.items
-        ],
-    )
+        )
+
+    return order_items, total_price
 
 
 def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
-    # ── Validate client exists ──────────────────────────────────
-    client = client_repo.get_client_by_id(db, order_data.client_id)
-    if client is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Client with id={order_data.client_id} not found",
-        )
+    # ── 1. Перевірка існування клієнта ──────────────────────────────────
+    _validate_client(db, order_data.client_id)
 
-    # ── Validate all products exist ─────────────────────────────
-    unique_ids = {item.product_id for item in order_data.items}
-    products   = product_repo.get_products_by_ids(db, list(unique_ids))
+    # ── 2. Агрегація дублікатів продуктів ───────────────────────────────
+    aggregated = _aggregate_items(order_data)
 
-    if len(products) != len(unique_ids):
-        missing = sorted(unique_ids - {p.id for p in products})
-        raise HTTPException(
-            status_code=400,
-            detail=f"Products not found: {missing}",
-        )
+    # ── 3. Перевірка існування товарів ──────────────────────────────────
+    products_map = _validate_products(db, list(aggregated.keys()))
 
-    # ── Build order items with price snapshot ───────────────────
-    product_map = {p.id: p for p in products}
+    # ── 4. Збірка рядків замовлення та фінансовий розрахунок ────────────
+    order_items, total_price = _build_order_items(products_map, aggregated)
 
-    order_items = [
-        OrderItem(
-            product_id=item.product_id,
-            quantity=item.quantity,
-            unit_price=product_map[item.product_id].price,
-        )
-        for item in order_data.items
-    ]
-
-    total_price = sum(i.unit_price * i.quantity for i in order_items)
-
-    # ── Створюємо замовлення ────────────────────────────────────
+    # ── 5. Збереження замовлення ────────────────────────────────────────
     order = Order(
         client_id=order_data.client_id,
         total_price=total_price,

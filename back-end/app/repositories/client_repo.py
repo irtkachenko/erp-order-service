@@ -1,8 +1,6 @@
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from app.models import Client
-from app.schemas import ClientCreate
-
 
 def get_client_by_id(db: Session, client_id: int) -> Client | None:
     return db.get(Client, client_id)
@@ -24,8 +22,7 @@ def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]
     return db.query(Client).offset(skip).limit(limit).all()
 
 
-def create_client(db: Session, schema: ClientCreate) -> Client:
-    client = Client(**schema.model_dump())
+def create_client(db: Session, client: Client) -> Client:
     db.add(client)
     db.flush()
     db.refresh(client)

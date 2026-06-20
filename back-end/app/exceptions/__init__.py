@@ -1,0 +1,25 @@
+"""Application-level exception hierarchy.
+
+Usage::
+
+    from app.exceptions import ClientNotFound, ProductConflict
+"""
+
+from .base import AppError, NotFoundError, ConflictError, BadRequestError
+from .client import ClientNotFound, ClientConflict
+from .product import ProductNotFound, ProductsNotFound, ProductConflict
+from .order import OrderNotFound, InvalidOrder
+
+__all__ = [
+    "AppError",
+    "NotFoundError",
+    "ConflictError",
+    "BadRequestError",
+    "ClientNotFound",
+    "ClientConflict",
+    "ProductNotFound",
+    "ProductsNotFound",
+    "ProductConflict",
+    "OrderNotFound",
+    "InvalidOrder",
+]

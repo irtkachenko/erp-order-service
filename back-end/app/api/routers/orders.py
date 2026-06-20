@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas import OrderCreate, OrderResponse
 from app.services import order_service
-from app.services.order_service import build_order_response
 from app.repositories import order_repo
+from app.exceptions import OrderNotFound
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -17,10 +17,10 @@ def list_orders(
     db:    Session = Depends(get_db),
 ):
     orders = order_repo.get_all_orders(db, skip=skip, limit=limit)
-    return [build_order_response(o) for o in orders]
+    return [order_service.build_order_response(o) for o in orders]
 
 
-@router.post("/", response_model=OrderResponse, status_code=201)
+@router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 def create_order(
     order_data: OrderCreate,
     db:         Session = Depends(get_db),
@@ -28,12 +28,12 @@ def create_order(
     return order_service.create_new_order(db, order_data)
 
 
-@router.delete("/{order_id}", status_code=204)
+@router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_order(
     order_id: int,
     db:       Session = Depends(get_db),
 ):
     order = order_repo.get_order_by_id(db, order_id)
     if order is None:
-        raise HTTPException(status_code=404, detail=f"Order with id={order_id} not found")
+        raise OrderNotFound(order_id)
     order_repo.delete_order(db, order)

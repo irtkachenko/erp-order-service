@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine, wait_for_db
 from app.models import Base
-from app.api import clients, products, orders
+from app.api.routers import clients, products, orders
+from app.api.exception_handlers import register_exception_handlers
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
 
@@ -37,6 +38,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register global exception handlers
+register_exception_handlers(app)
 
 # Register routers
 app.include_router(clients.router)
