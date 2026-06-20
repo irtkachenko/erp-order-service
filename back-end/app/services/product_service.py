@@ -20,8 +20,8 @@ def _generate_sku() -> str:
 
 
 def create_new_product(db: Session, schema: ProductCreate) -> ProductResponse:
-    # Business logic: generate a unique SKU with retry on collision
-    for attempt in range(5):
+    # Генерація SKU 
+    for attempt in range(MAX_SKU_RETRIES):
         sku     = _generate_sku()
         product = Product(**schema.model_dump(), sku=sku)
         try:

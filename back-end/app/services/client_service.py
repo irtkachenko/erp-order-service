@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -8,7 +6,6 @@ from app.schemas import ClientCreate, ClientUpdate, ClientResponse
 from app.repositories import client_repo
 from app.models import Client
 
-logger = logging.getLogger(__name__)
 
 
 def create_new_client(db: Session, schema: ClientCreate) -> ClientResponse:

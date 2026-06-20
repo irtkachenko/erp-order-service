@@ -8,7 +8,7 @@ from app.models import Order, OrderItem
 
 
 def build_order_response(order: Order) -> OrderResponse:
-    """Convert an Order ORM object into an OrderResponse schema."""
+    # Convert an Order ORM object into an OrderResponse schema.
     return OrderResponse(
         id=order.id,
         client_id=order.client_id,

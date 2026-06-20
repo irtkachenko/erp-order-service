@@ -10,7 +10,7 @@ class Client(Base):
     id    = Column(Integer, primary_key=True, index=True)
     name  = Column(String(255), nullable=False)
     email = Column(String(255), unique=True, nullable=False)
-    phone = Column(String(50), nullable=True)
+    phone = Column(String(50), unique=True, nullable=True)
 
     orders = relationship("Order", back_populates="client")
 
@@ -26,8 +26,6 @@ class Product(Base):
 
 
 class OrderItem(Base):
-    """Line item inside an order — stores quantity and price at time of purchase."""
-
     __tablename__ = "order_items"
 
     id         = Column(Integer, primary_key=True, index=True)
