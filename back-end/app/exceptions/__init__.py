@@ -8,7 +8,7 @@ Usage::
 from .base import AppError, NotFoundError, ConflictError, BadRequestError
 from .client import ClientNotFound, ClientConflict
 from .product import ProductNotFound, ProductsNotFound, ProductConflict
-from .order import OrderNotFound, InvalidOrder
+from .order import OrderNotFound, InvalidOrder, OrderConflict
 
 __all__ = [
     "AppError",
@@ -22,4 +22,5 @@ __all__ = [
     "ProductConflict",
     "OrderNotFound",
     "InvalidOrder",
+    "OrderConflict",
 ]

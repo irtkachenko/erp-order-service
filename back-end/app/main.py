@@ -4,8 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import engine, wait_for_db
-from app.models import Base
+from app.database import wait_for_db
 from app.api.routers import clients, products, orders
 from app.api.exception_handlers import register_exception_handlers
 
@@ -17,8 +16,7 @@ frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
 async def lifespan(app: FastAPI):
     if not os.getenv("TESTING"):
         wait_for_db()
-    Base.metadata.create_all(bind=engine)
-    logging.info("Database tables verified/created successfully.")
+        logging.info("Database connection verified. Run Alembic migrations before startup.")
     
     yield 
     
