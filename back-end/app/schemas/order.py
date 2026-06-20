@@ -1,5 +1,5 @@
 from decimal import Decimal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, AliasPath
 
 
 class OrderItemCreate(BaseModel):
@@ -14,9 +14,9 @@ class OrderCreate(BaseModel):
 
 class OrderItemResponse(BaseModel):
     product_id: int
-    name:       str
     quantity:   int
     unit_price: Decimal
+    name: str = Field(validation_alias=AliasPath("product", "name"))
 
     model_config = {"from_attributes": True}
 
