@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { X, Plus, Minus, Loader2 } from "lucide-react";
+import Big from "big.js";
 import { getClients, Client } from "@/api/client";
 import { getProducts, Product } from "@/api/product";
 import { createOrder, OrderItemCreate } from "@/api/order";
@@ -35,7 +36,10 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
       .catch((err) => setError(err.message));
   }, []);
 
-  const total = selectedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = selectedItems.reduce(
+    (sum, item) => sum.plus(new Big(item.price).times(item.quantity)),
+    new Big(0)
+  );
 
   const handleQuantityChange = (product: Product, delta: number) => {
     setSelectedItems((prev) => {
@@ -167,7 +171,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
                   <div className="flex items-center gap-3">
                     {qty > 0 && (
                       <span className="text-xs font-mono text-zinc-400">
-                        Sub: ${(p.price * qty).toFixed(2)}
+                        Sub: ${new Big(p.price).times(qty).toFixed(2)}
                       </span>
                     )}
                     <div className="flex items-center gap-1 bg-zinc-950 rounded-lg p-0.5 border border-zinc-800">

@@ -1,3 +1,4 @@
+import Big from "big.js";
 import { request } from "@/lib/api";
 
 // ──────────────────────────────────────────────
@@ -43,15 +44,14 @@ export async function deleteOrder(id: number): Promise<void> {
 }
 
 /**
- * Safely sum string-formatted prices (e.g. "12.50") using integer cents arithmetic.
+ * Safely sum string-formatted prices (e.g. "12.50") using big.js.
  * Avoids JavaScript float imprecision.
  */
 export function sumStringPrices(prices: string[]): string {
-  const totalCents = prices.reduce((acc, price) => {
-    const [rub, kop = "00"] = price.split(".");
-    return acc + parseInt(rub, 10) * 100 + parseInt(kop.padEnd(2, "0"), 10);
-  }, 0);
-  return (totalCents / 100).toFixed(2);
+  const total = prices.reduce((acc, price) => {
+    return acc.plus(new Big(price || "0"));
+  }, new Big(0));
+  return total.toFixed(2);
 }
 
 export async function getOrdersByClientId(
