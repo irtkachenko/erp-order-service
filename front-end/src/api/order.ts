@@ -35,6 +35,13 @@ export async function getOrders(options?: RequestInit): Promise<Order[]> {
   return request<Order[]>("/orders/", options);
 }
 
+export async function getOrdersByClientId(
+  clientId: number,
+  options?: RequestInit,
+): Promise<Order[]> {
+  return request<Order[]>(`/orders/?client_id=${clientId}`, options);
+}
+
 export async function createOrder(data: OrderCreate): Promise<Order> {
   return request<Order>("/orders/", { method: "POST", body: JSON.stringify(data) });
 }
@@ -52,11 +59,4 @@ export function sumStringPrices(prices: string[]): string {
     return acc.plus(new Big(price || "0"));
   }, new Big(0));
   return total.toFixed(2);
-}
-
-export async function getOrdersByClientId(
-  clientId: number,
-  options?: RequestInit,
-): Promise<Order[]> {
-  return request<Order[]>(`/clients/${clientId}/orders`, options);
 }

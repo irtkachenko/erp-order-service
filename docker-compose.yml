@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     env_file: ./back-end/.env
     ports:
-      - "5432:5432"  # Для бази даних зазвичай залишають 5432, але можна теж винести за бажанням
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,10 +19,11 @@ services:
       target: development
     env_file: ./back-end/.env
     ports:
-      # Використовуємо змінну. Якщо її немає в .env — візьме дефолтні 8000
       - "${BACKEND_EXTERNAL_PORT:-8000}:8000"
     volumes:
-      - ./back-end:/app
+      - ./back-end:/app          
+      - /app/.pytest_cache      
+      - /app/__pycache__        
     depends_on:
       db:
         condition: service_healthy
@@ -34,12 +35,12 @@ services:
       dockerfile: Dockerfile
       target: development
     ports:
-      # Використовуємо змінну. Якщо її немає в .env — візьме дефолтні 3000
       - "${FRONTEND_EXTERNAL_PORT:-3000}:3000"
-    env_file: ./front-end/.env  # <-- Твій реальний файл без .local
+    env_file: ./front-end/.env
     volumes:
       - ./front-end:/app
       - /app/node_modules
+      - /app/.next
     depends_on:
       - backend
     command: npm run dev

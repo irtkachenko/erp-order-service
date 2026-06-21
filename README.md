@@ -25,6 +25,7 @@ docker compose up -d
 │   │   ├── api/          # Роутери (GET/POST)
 │   │   ├── services/     # Бізнес-логіка
 │   │   └── repositories/ # CRUD (БД)
+│   ├── docs/             # Документація
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── front-end/            # Next.js 14 + Tailwind

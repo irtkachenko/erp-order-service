@@ -12,11 +12,15 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 @router.get("/", response_model=list[OrderResponse])
 def list_orders(
-    skip:  int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200),
-    db:    Session = Depends(get_db),
+    skip:      int = Query(0, ge=0),
+    limit:     int = Query(50, ge=1, le=200),
+    client_id: int | None = Query(None, gt=0, description="Filter by client ID"),
+    db:        Session = Depends(get_db),
 ):
-    orders = order_repo.get_all_orders(db, skip=skip, limit=limit)
+    if client_id is not None:
+        orders = order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
+    else:
+        orders = order_repo.get_all_orders(db, skip=skip, limit=limit)
     return [order_service.build_order_response(o) for o in orders]
 
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, DollarSign, ShoppingCart, Users, Trash2 } from "lucide-react";
-import { getOrders, deleteOrder, Order, sumStringPrices } from "@/api/order";
+import { Plus, DollarSign, ShoppingCart, Users, Trash2, ChevronDown } from "lucide-react";
+import { getOrders, getOrdersByClientId, deleteOrder, Order, sumStringPrices } from "@/api/order";
 import { getClients, Client } from "@/api/client";
 import OrderForm from "@/components/order-form";
 
@@ -12,6 +12,18 @@ export default function Dashboard() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading]   = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [selectedClientId, setSelectedClientId] = useState<number | "all">("all");
+
+  const fetchOrders = useCallback(async (clientId: number | "all", signal?: AbortSignal) => {
+    try {
+      if (clientId === "all") {
+        return await getOrders({ signal });
+      }
+      return await getOrdersByClientId(clientId, { signal });
+    } catch {
+      return [];
+    }
+  }, []);
 
   const fetchData = useCallback(async () => {
     const controller = new AbortController();
@@ -20,7 +32,7 @@ export default function Dashboard() {
     setLoading(true);
     try {
       const [o, c] = await Promise.all([
-        getOrders({ signal: controller.signal }),
+        fetchOrders(selectedClientId, controller.signal),
         getClients({ signal: controller.signal }),
       ]);
       setOrders(o);
@@ -35,7 +47,7 @@ export default function Dashboard() {
       clearTimeout(timeoutId);
       setLoading(false);
     }
-  }, []);
+  }, [fetchOrders, selectedClientId]);
 
   useEffect(() => {
     fetchData();
@@ -101,10 +113,34 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Orders table */}
+      {/* Client filter dropdown + Orders table */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/30">
-        <div className="border-b border-zinc-800 px-5 py-3">
-          <h2 className="text-sm font-medium text-zinc-400">All Orders</h2>
+        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
+          <h2 className="text-sm font-medium text-zinc-400">Orders</h2>
+
+          {/* Client filter dropdown */}
+          <div className="relative">
+            <select
+              value={selectedClientId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedClientId(val === "all" ? "all" : Number(val));
+              }}
+              className="appearance-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 pr-8 text-xs text-zinc-300 outline-none transition-colors focus:border-zinc-500 cursor-pointer"
+            >
+              <option value="all">All Clients</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={14}
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500"
+              strokeWidth={2}
+            />
+          </div>
         </div>
 
         {loading ? (
