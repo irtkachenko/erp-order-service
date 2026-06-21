@@ -51,10 +51,19 @@ def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Залежність FastAPI, яка надає сесію бази даних."""
+    """Залежність FastAPI, яка надає сесію бази даних.
+
+    Transaction boundary:
+      * If the request handler succeeds (no exception), the session is
+        **committed** automatically — service / router code must NOT call
+        ``db.commit()`` explicitly.
+      * If any exception escapes the handler, the session is **rolled back**
+        and re-raised.
+    """
     session = SessionLocal()
     try:
         yield session
+        session.commit()
     except Exception:
         session.rollback()
         raise

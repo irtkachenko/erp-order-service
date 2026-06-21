@@ -5,7 +5,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from app.schemas import OrderCreate, OrderResponse
+from app.schemas import OrderCreate
 from app.repositories import client_repo, product_repo, order_repo
 from app.models import Order, OrderItem, Product
 from app.exceptions import (
@@ -26,11 +26,7 @@ def _validate_client(db: Session, client_id: int) -> None:
 
 
 def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
-    """Агрегує дублікати product_id.
-
-    Валідація кількості вже забезпечується схемою Pydantic
-    (gt=0), тому явна перевірка тут не потрібна.
-    """
+    """Агрегує дублікати product_id."""
     aggregated: dict[int, int] = defaultdict(int)
     for item in order_data.items:
         aggregated[item.product_id] += item.quantity
@@ -38,9 +34,7 @@ def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
 
 
 def _validate_products(db: Session, product_ids: list[int]) -> dict[int, Product]:
-    """Отримує товари за id та викликає ProductsNotFound, якщо якихось не вистачає.
-
-    Повертає відображення {product_id: Product}."""
+    """Отримує товари за id та викликає ProductsNotFound, якщо якихось не вистачає."""
     products = product_repo.get_products_by_ids(db, product_ids)
     if len(products) != len(product_ids):
         found_ids = {p.id for p in products}
@@ -60,7 +54,6 @@ def _build_order_items(
 
     for prod_id, qty in aggregated.items():
         product = products_map[prod_id]
-        # SQLAlchemy Numeric(asdecimal=True) повертає Decimal
         price_snapshot = product.price
         line_total = price_snapshot * qty
         total_price += line_total
@@ -76,20 +69,19 @@ def _build_order_items(
     return order_items, total_price
 
 
-def build_order_response(order: Order) -> OrderResponse:
-    """Перетворює ORM-об'єкт Order у схему OrderResponse."""
-    return OrderResponse.model_validate(order)
-
-
-def get_all_orders(db: Session, skip: int = 0, limit: int = 50, client_id: int | None = None) -> list[OrderResponse]:
+def get_all_orders(
+    db: Session, skip: int = 0, limit: int = 50, client_id: int | None = None
+) -> list[Order]:
+    """Return orders as SQLAlchemy model instances."""
     if client_id is not None:
-        orders = order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
-    else:
-        orders = order_repo.get_all_orders(db, skip=skip, limit=limit)
-    return [build_order_response(o) for o in orders]
+        return order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
+    return order_repo.get_all_orders(db, skip=skip, limit=limit)
 
 
-def get_client_orders(db: Session, client_id: int, skip: int = 0, limit: int = 50) -> list[OrderResponse]:
+def get_client_orders(
+    db: Session, client_id: int, skip: int = 0, limit: int = 50
+) -> list[Order]:
+    """Return orders for a specific client as SQLAlchemy model instances."""
     return get_all_orders(db, skip=skip, limit=limit, client_id=client_id)
 
 
@@ -101,7 +93,13 @@ def require_order(db: Session, order_id: int) -> Order:
     return order
 
 
-def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
+def create_new_order(db: Session, order_data: OrderCreate) -> Order:
+    """Create a new order with full validation and price snapshotting.
+
+    Returns the SQLAlchemy ``Order`` model (not a response schema).
+    The caller (router / ``get_db`` lifecycle) is responsible for committing
+    the transaction.
+    """
     # ── 1. Перевірка існування клієнта ──────────────────────────────────
     _validate_client(db, order_data.client_id)
 
@@ -123,8 +121,8 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
 
     try:
         saved = order_repo.save_order(db, order)
-        db.commit()
-        return build_order_response(saved)
+        db.flush()
+        return saved
     except IntegrityError:
         db.rollback()
         logger.exception(
@@ -135,9 +133,13 @@ def create_new_order(db: Session, order_data: OrderCreate) -> OrderResponse:
 
 
 def delete_order(db: Session, order: Order) -> None:
+    """Delete an order.
+
+    The caller (router / ``get_db`` lifecycle) is responsible for committing.
+    """
     try:
         order_repo.delete_order(db, order)
-        db.commit()
+        db.flush()
     except IntegrityError:
         db.rollback()
         logger.exception(

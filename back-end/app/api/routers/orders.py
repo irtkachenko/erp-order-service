@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.common.pagination import get_pagination
 from app.schemas import OrderCreate, OrderResponse
 from app.services import order_service
 
@@ -10,18 +11,17 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 @router.get("/", response_model=list[OrderResponse])
 def list_orders(
-    skip:      int = Query(0, ge=0),
-    limit:     int = Query(50, ge=1, le=200),
+    pagination: dict = Depends(get_pagination),
     client_id: int | None = Query(None, gt=0, description="Filter by client ID"),
-    db:        Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
-    return order_service.get_all_orders(db, skip=skip, limit=limit, client_id=client_id)
+    return order_service.get_all_orders(db, client_id=client_id, **pagination)
 
 
 @router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 def create_order(
     order_data: OrderCreate,
-    db:         Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     return order_service.create_new_order(db, order_data)
 
@@ -29,7 +29,7 @@ def create_order(
 @router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_order(
     order_id: int,
-    db:       Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     order = order_service.require_order(db, order_id)
     order_service.delete_order(db, order)

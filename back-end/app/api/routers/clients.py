@@ -1,20 +1,20 @@
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.common.pagination import get_pagination
 from app.schemas import ClientCreate, ClientUpdate, ClientResponse, OrderResponse
-from app.services import client_service, order_service
+from app.services import client_service
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
 
 @router.get("/", response_model=list[ClientResponse])
 def list_clients(
-    skip:  int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200),
-    db:    Session = Depends(get_db),
+    pagination: dict = Depends(get_pagination),
+    db: Session = Depends(get_db),
 ):
-    return client_service.get_all_clients(db, skip=skip, limit=limit)
+    return client_service.get_all_clients(db, **pagination)
 
 
 @router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)
@@ -25,8 +25,8 @@ def create_client(schema: ClientCreate, db: Session = Depends(get_db)):
 @router.patch("/{client_id}", response_model=ClientResponse)
 def update_client(
     client_id: int,
-    schema:    ClientUpdate,
-    db:        Session = Depends(get_db),
+    schema: ClientUpdate,
+    db: Session = Depends(get_db),
 ):
     client = client_service.require_client(db, client_id)
     return client_service.update_client(db, client, schema)
@@ -35,7 +35,7 @@ def update_client(
 @router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_client(
     client_id: int,
-    db:        Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     client = client_service.require_client(db, client_id)
     client_service.delete_client(db, client)
@@ -44,8 +44,13 @@ def delete_client(
 @router.get("/{client_id}/orders", response_model=list[OrderResponse])
 def get_client_orders(
     client_id: int,
-    db:        Session = Depends(get_db),
+    pagination: dict = Depends(get_pagination),
+    db: Session = Depends(get_db),
 ):
-    """Повертає всі замовлення, що належать вказаному клієнту."""
-    client_service.require_client(db, client_id)
-    return order_service.get_client_orders(db, client_id)
+    """Return all orders belonging to the specified client.
+
+    Business coordination is delegated to ``client_service.get_orders_by_client()``
+    which uses the SQLAlchemy ``Client.orders`` relationship — the router
+    has no knowledge of ``order_service``.
+    """
+    return client_service.get_orders_by_client(db, client_id, **pagination)
