@@ -1,7 +1,7 @@
 import { request } from "@/lib/api";
 
 // ──────────────────────────────────────────────
-//  Types
+//  Типи
 // ──────────────────────────────────────────────
 export interface Client {
   id:    number;
@@ -23,7 +23,7 @@ export interface ClientUpdate {
 }
 
 // ──────────────────────────────────────────────
-//  API functions
+//  Функції API
 // ──────────────────────────────────────────────
 export async function getClients(options?: RequestInit): Promise<Client[]> {
   return request<Client[]>("/clients/", options);

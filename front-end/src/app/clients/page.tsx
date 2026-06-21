@@ -43,7 +43,7 @@ export default function ClientsPage() {
 
   return (
     <div className="p-8 animate-fade-in">
-      {/* Header */}
+      {/* Заголовок */}
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
@@ -62,7 +62,7 @@ export default function ClientsPage() {
         </button>
       </div>
 
-      {/* Clients list */}
+      {/* Список клієнтів */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/30">
         <div className="border-b border-zinc-800 px-5 py-3">
           <h2 className="text-sm font-medium text-zinc-400">All Clients</h2>
@@ -106,7 +106,7 @@ export default function ClientsPage() {
         )}
       </div>
 
-      {/* Create client modal */}
+      {/* Модальне вікно створення клієнта */}
       {showForm && (
         <CreateClientModal
           onClose={() => setShowForm(false)}
@@ -114,7 +114,7 @@ export default function ClientsPage() {
         />
       )}
 
-      {/* Edit client modal */}
+      {/* Модальне вікно редагування клієнта */}
       {editingClient && (
         <EditClientModal
           client={editingClient}
@@ -142,7 +142,7 @@ function ClientRow({
   const [loadingOrders, setLoadingOrders] = useState(false);
 
   const toggleOrders = async (e: React.MouseEvent) => {
-    // Don't toggle row if clicking buttons
+    // Не перемикаємо рядок, якщо натиснуто кнопки
     const target = e.target as HTMLElement;
     if (target.closest("button")) return;
 
@@ -299,7 +299,7 @@ function CreateClientModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Header */}
+        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-zinc-50">New Client</h2>
           <button
@@ -310,14 +310,14 @@ function CreateClientModal({
           </button>
         </div>
 
-        {/* Error */}
+        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Name */}
+        {/* Ім'я */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Name
@@ -331,7 +331,7 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Email */}
+        {/* Електронна пошта */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Email
@@ -345,7 +345,7 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Phone */}
+        {/* Телефон */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Phone <span className="text-zinc-600">(optional)</span>
@@ -359,7 +359,7 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Actions */}
+        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}
@@ -431,7 +431,7 @@ function EditClientModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Header */}
+        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-zinc-50">Edit Client</h2>
           <button
@@ -442,14 +442,14 @@ function EditClientModal({
           </button>
         </div>
 
-        {/* Error */}
+        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Name */}
+        {/* Ім'я */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Name
@@ -462,7 +462,7 @@ function EditClientModal({
           />
         </div>
 
-        {/* Email */}
+        {/* Електронна пошта */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Email
@@ -475,7 +475,7 @@ function EditClientModal({
           />
         </div>
 
-        {/* Phone */}
+        {/* Телефон */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Phone <span className="text-zinc-600">(optional)</span>
@@ -488,7 +488,7 @@ function EditClientModal({
           />
         </div>
 
-        {/* Actions */}
+        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}

@@ -37,7 +37,7 @@ def get_orders_by_client_id(db: Session, client_id: int, skip: int = 0, limit: i
 def save_order(db: Session, order: Order) -> Order:
     db.add(order)
     db.flush()
-    # Re-fetch with eager loading so the response can access item.product.name
+    # Повторний запит з жадібним завантаженням, щоб відповідь могла отримати item.product.name
     return (
         db.query(Order)
         .options(joinedload(Order.items).joinedload(OrderItem.product))

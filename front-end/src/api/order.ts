@@ -2,7 +2,7 @@ import Big from "big.js";
 import { request } from "@/lib/api";
 
 // ──────────────────────────────────────────────
-//  Types
+//  Типи
 // ──────────────────────────────────────────────
 export interface OrderItemResponse {
   product_id: number;
@@ -29,7 +29,7 @@ export interface OrderCreate {
 }
 
 // ──────────────────────────────────────────────
-//  API functions
+//  Функції API
 // ──────────────────────────────────────────────
 export async function getOrders(options?: RequestInit): Promise<Order[]> {
   return request<Order[]>("/orders/", options);
@@ -51,8 +51,8 @@ export async function deleteOrder(id: number): Promise<void> {
 }
 
 /**
- * Safely sum string-formatted prices (e.g. "12.50") using big.js.
- * Avoids JavaScript float imprecision.
+ * Безпечно сумує ціни у форматі рядка (напр. "12.50") за допомогою big.js.
+ * Уникає неточностей чисел з плаваючою комою у JavaScript.
  */
 export function sumStringPrices(prices: string[]): string {
   const total = prices.reduce((acc, price) => {

@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas import ProductCreate, ProductUpdate, ProductResponse
-from app.repositories import product_repo
 from app.services import product_service
 
 router = APIRouter(prefix="/products", tags=["products"])
@@ -15,8 +14,7 @@ def list_products(
     limit: int = Query(50, ge=1, le=200),
     db:    Session = Depends(get_db),
 ):
-    products = product_repo.get_all_products(db, skip=skip, limit=limit)
-    return [ProductResponse.model_validate(p) for p in products]
+    return product_service.get_all_products(db, skip=skip, limit=limit)
 
 
 @router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)

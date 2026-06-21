@@ -37,10 +37,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register global exception handlers
+# Реєструємо глобальні обробники винятків
 register_exception_handlers(app)
 
-# Register routers
+# Реєструємо роутери
 app.include_router(clients.router)
 app.include_router(products.router)
 app.include_router(orders.router)

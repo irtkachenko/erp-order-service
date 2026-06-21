@@ -77,7 +77,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-8 animate-fade-in">
-      {/* Header */}
+      {/* Заголовок */}
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Orders</h1>
@@ -92,7 +92,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Stats cards */}
+      {/* Картки статистики */}
       <div className="mb-8 grid grid-cols-3 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
@@ -113,12 +113,12 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Client filter dropdown + Orders table */}
+      {/* Випадаючий фільтр клієнта + таблиця замовлень */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/30">
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
           <h2 className="text-sm font-medium text-zinc-400">Orders</h2>
 
-          {/* Client filter dropdown */}
+          {/* Випадаючий фільтр клієнта */}
           <div className="relative">
             <select
               value={selectedClientId}
@@ -201,7 +201,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Order creation modal */}
+      {/* Модальне вікно створення замовлення */}
       {showForm && (
         <OrderForm onClose={() => setShowForm(false)} onCreated={fetchData} />
       )}

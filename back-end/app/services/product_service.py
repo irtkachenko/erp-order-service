@@ -19,8 +19,13 @@ def _generate_sku() -> str:
     return f"PRD-{random_part[:4]}-{random_part[4:]}"
 
 
+def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[ProductResponse]:
+    products = product_repo.get_all_products(db, skip=skip, limit=limit)
+    return [ProductResponse.model_validate(p) for p in products]
+
+
 def require_product(db: Session, product_id: int) -> Product:
-    """Return the product or raise ProductNotFound."""
+    """Повертає товар або викликає ProductNotFound."""
     product = product_repo.get_product_by_id(db, product_id)
     if product is None:
         raise ProductNotFound(product_id)

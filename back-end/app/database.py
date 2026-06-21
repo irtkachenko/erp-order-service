@@ -30,7 +30,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
-    """Wait for the database to become available, retrying up to max_retries times."""
+    """Чекаємо, поки база даних стане доступною, повторюючи до max_retries разів."""
     for attempt in range(1, max_retries + 1):
         try:
             with engine.connect() as conn:
@@ -51,7 +51,7 @@ def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency that provides a database session."""
+    """Залежність FastAPI, яка надає сесію бази даних."""
     session = SessionLocal()
     try:
         yield session

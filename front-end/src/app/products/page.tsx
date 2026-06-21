@@ -42,7 +42,7 @@ export default function ProductsPage() {
 
   return (
     <div className="p-8 animate-fade-in">
-      {/* Header */}
+      {/* Заголовок */}
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
@@ -61,7 +61,7 @@ export default function ProductsPage() {
         </button>
       </div>
 
-      {/* Products list */}
+      {/* Список товарів */}
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/30">
         <div className="border-b border-zinc-800 px-5 py-3">
           <h2 className="text-sm font-medium text-zinc-400">All Products</h2>
@@ -143,7 +143,7 @@ export default function ProductsPage() {
         )}
       </div>
 
-      {/* Create product modal */}
+      {/* Модальне вікно створення товару */}
       {showForm && (
         <CreateProductModal
           onClose={() => setShowForm(false)}
@@ -151,7 +151,7 @@ export default function ProductsPage() {
         />
       )}
 
-      {/* Edit product modal */}
+      {/* Модальне вікно редагування товару */}
       {editingProduct && (
         <EditProductModal
           product={editingProduct}
@@ -210,7 +210,7 @@ function CreateProductModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Header */}
+        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-zinc-50">New Product</h2>
           <button
@@ -221,14 +221,14 @@ function CreateProductModal({
           </button>
         </div>
 
-        {/* Error */}
+        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Name */}
+        {/* Назва */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Name
@@ -242,7 +242,7 @@ function CreateProductModal({
           />
         </div>
 
-        {/* Description */}
+        {/* Опис */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Description <span className="text-zinc-600">(optional)</span>
@@ -256,7 +256,7 @@ function CreateProductModal({
           />
         </div>
 
-        {/* Price */}
+        {/* Ціна */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Price
@@ -277,7 +277,7 @@ function CreateProductModal({
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}
@@ -351,7 +351,7 @@ function EditProductModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Header */}
+        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-zinc-50">Edit Product</h2>
           <button
@@ -362,14 +362,14 @@ function EditProductModal({
           </button>
         </div>
 
-        {/* Error */}
+        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Name */}
+        {/* Назва */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Name
@@ -382,7 +382,7 @@ function EditProductModal({
           />
         </div>
 
-        {/* Description */}
+        {/* Опис */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Description <span className="text-zinc-600">(optional)</span>
@@ -395,7 +395,7 @@ function EditProductModal({
           />
         </div>
 
-        {/* Price */}
+        {/* Ціна */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Price
@@ -415,7 +415,7 @@ function EditProductModal({
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}

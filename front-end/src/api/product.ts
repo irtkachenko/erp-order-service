@@ -1,7 +1,7 @@
 import { request } from "@/lib/api";
 
 // ──────────────────────────────────────────────
-//  Types
+//  Типи
 // ──────────────────────────────────────────────
 export interface Product {
   id:          number;
@@ -24,7 +24,7 @@ export interface ProductUpdate {
 }
 
 // ──────────────────────────────────────────────
-//  API functions
+//  Функції API
 // ──────────────────────────────────────────────
 export async function getProducts(options?: RequestInit): Promise<Product[]> {
   return request<Product[]>("/products/", options);

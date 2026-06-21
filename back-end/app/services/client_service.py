@@ -11,8 +11,13 @@ from app.exceptions import ClientNotFound, ClientConflict
 logger = logging.getLogger(__name__)
 
 
+def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[ClientResponse]:
+    clients = client_repo.get_all_clients(db, skip=skip, limit=limit)
+    return [ClientResponse.model_validate(c) for c in clients]
+
+
 def require_client(db: Session, client_id: int) -> Client:
-    """Return the client or raise ClientNotFound."""
+    """Повертає клієнта або викликає ClientNotFound."""
     client = client_repo.get_client_by_id(db, client_id)
     if client is None:
         raise ClientNotFound(client_id)
@@ -20,7 +25,7 @@ def require_client(db: Session, client_id: int) -> Client:
 
 
 def create_new_client(db: Session, schema: ClientCreate) -> ClientResponse:
-    # Business logic: validate uniqueness of email / phone (fast pre-check)
+    # Бізнес-логіка: перевірка унікальності email / phone (швидка попередня перевірка)
     existing = client_repo.get_client_by_email_or_phone(
         db,
         email=schema.email,
@@ -33,7 +38,7 @@ def create_new_client(db: Session, schema: ClientCreate) -> ClientResponse:
         if existing.phone and existing.phone == schema.phone:
             raise ClientConflict("Клієнт з таким номером телефону вже існує.")
 
-    # Guard against race condition: catch DB-level uniqueness violation
+    # Захист від стану гонки: перехоплення порушення унікальності на рівні БД
     try:
         client = Client(**schema.model_dump())
         saved = client_repo.create_client(db, client)

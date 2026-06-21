@@ -19,7 +19,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     throw new Error(errorText);
   }
 
-  // 204 No Content — no body to parse
+  // 204 No Content — немає тіла для парсингу
   if (res.status === 204) return undefined as unknown as T;
 
   return res.json();

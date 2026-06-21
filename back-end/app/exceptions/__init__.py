@@ -1,6 +1,6 @@
-"""Application-level exception hierarchy.
+"""Ієрархія винятків рівня застосунку.
 
-Usage::
+Використання::
 
     from app.exceptions import ClientNotFound, ProductConflict
 """

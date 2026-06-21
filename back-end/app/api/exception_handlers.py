@@ -1,8 +1,8 @@
 """
-FastAPI exception handlers for AppError subclasses.
+Обробники винятків FastAPI для підкласів AppError.
 
-Registered from main.py so that every AppError subclass is automatically
-converted to a JSON error response — no manual try/except in routers.
+Реєструються з main.py, щоб кожен підклас AppError автоматично
+перетворювався на JSON-відповідь з помилкою — без ручних try/except у роутерах.
 """
 
 import logging
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Register a single handler that catches every AppError subclass."""
+    """Реєструє єдиний обробник, який перехоплює всі підкласи AppError."""
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:

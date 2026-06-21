@@ -101,7 +101,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-lg rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Header */}
+        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-zinc-50">New Order</h2>
           <button
@@ -112,14 +112,14 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
           </button>
         </div>
 
-        {/* Error */}
+        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Client select */}
+        {/* Вибір клієнта */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Client
@@ -140,7 +140,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
           </select>
         </div>
 
-        {/* Products List with Quantities */}
+        {/* Список товарів з кількістю */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Products
@@ -201,7 +201,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
           </div>
         </div>
 
-        {/* Total */}
+        {/* Загальна сума */}
         <div className="mb-5 flex items-center justify-between border-t border-zinc-800 pt-3">
           <span className="text-sm font-medium text-zinc-400">Total Price</span>
           <span className="text-lg font-semibold text-zinc-50 tabular-nums">
@@ -209,7 +209,7 @@ export default function OrderForm({ onClose, onCreated }: OrderFormProps) {
           </span>
         </div>
 
-        {/* Actions */}
+        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}

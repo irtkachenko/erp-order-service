@@ -4,8 +4,6 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas import OrderCreate, OrderResponse
 from app.services import order_service
-from app.repositories import order_repo
-from app.exceptions import OrderNotFound
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -17,11 +15,7 @@ def list_orders(
     client_id: int | None = Query(None, gt=0, description="Filter by client ID"),
     db:        Session = Depends(get_db),
 ):
-    if client_id is not None:
-        orders = order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
-    else:
-        orders = order_repo.get_all_orders(db, skip=skip, limit=limit)
-    return [order_service.build_order_response(o) for o in orders]
+    return order_service.get_all_orders(db, skip=skip, limit=limit, client_id=client_id)
 
 
 @router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
@@ -37,7 +31,5 @@ def delete_order(
     order_id: int,
     db:       Session = Depends(get_db),
 ):
-    order = order_repo.get_order_by_id(db, order_id)
-    if order is None:
-        raise OrderNotFound(order_id)
+    order = order_service.require_order(db, order_id)
     order_service.delete_order(db, order)

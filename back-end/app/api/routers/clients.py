@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas import ClientCreate, ClientUpdate, ClientResponse, OrderResponse
-from app.repositories import client_repo, order_repo
 from app.services import client_service, order_service
 
 router = APIRouter(prefix="/clients", tags=["clients"])
@@ -15,8 +14,7 @@ def list_clients(
     limit: int = Query(50, ge=1, le=200),
     db:    Session = Depends(get_db),
 ):
-    clients = client_repo.get_all_clients(db, skip=skip, limit=limit)
-    return [ClientResponse.model_validate(c) for c in clients]
+    return client_service.get_all_clients(db, skip=skip, limit=limit)
 
 
 @router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)
@@ -48,7 +46,6 @@ def get_client_orders(
     client_id: int,
     db:        Session = Depends(get_db),
 ):
-    """Returns all orders belonging to the given client."""
+    """Повертає всі замовлення, що належать вказаному клієнту."""
     client_service.require_client(db, client_id)
-    orders = order_repo.get_orders_by_client_id(db, client_id)
-    return [order_service.build_order_response(o) for o in orders]
+    return order_service.get_client_orders(db, client_id)
