@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.models import Product
@@ -5,7 +6,13 @@ from app.exceptions import ProductConflict
 
 
 def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[Product]:
-    return db.query(Product).order_by(Product.id.asc()).offset(skip).limit(limit).all()
+    stmt = (
+        select(Product)
+        .order_by(Product.id.asc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).all())
 
 
 def get_product_by_id(db: Session, product_id: int) -> Product | None:
@@ -14,11 +21,13 @@ def get_product_by_id(db: Session, product_id: int) -> Product | None:
 
 def get_product_by_sku(db: Session, sku: str) -> Product | None:
     """Повертає товар за SKU або None."""
-    return db.query(Product).filter(Product.sku == sku).first()
+    stmt = select(Product).where(Product.sku == sku)
+    return db.scalar(stmt)
 
 
 def get_products_by_ids(db: Session, product_ids: list[int]) -> list[Product]:
-    return db.query(Product).filter(Product.id.in_(product_ids)).all()
+    stmt = select(Product).where(Product.id.in_(product_ids))
+    return list(db.scalars(stmt).all())
 
 
 def create_product(db: Session, product: Product) -> None:
