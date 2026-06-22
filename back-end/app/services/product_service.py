@@ -20,12 +20,12 @@ def _generate_sku() -> str:
 
 
 def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[Product]:
-    """Return all products as SQLAlchemy model instances."""
+    """Повертає всі товари."""
     return product_repo.get_all_products(db, skip=skip, limit=limit)
 
 
 def require_product(db: Session, product_id: int) -> Product:
-    """Повертає товар або викликає ProductNotFound."""
+    """Повертає товар або підіймає ProductNotFound."""
     product = product_repo.get_product_by_id(db, product_id)
     if product is None:
         raise ProductNotFound(product_id)
@@ -33,11 +33,9 @@ def require_product(db: Session, product_id: int) -> Product:
 
 
 def create_new_product(db: Session, schema: ProductCreate) -> Product:
-    """Create a new product with SKU collision retry logic.
+    """Створює товар з генерацією SKU та retry при колізії.
 
-    Returns the SQLAlchemy ``Product`` model (not a response schema).
-    The caller (router / ``get_db`` lifecycle) is responsible for committing
-    the transaction.
+    Повертає SQLAlchemy ``Product``. Commit виконує caller (get_db).
     """
     for _ in range(MAX_SKU_RETRIES):
         sku = _generate_sku()
@@ -53,10 +51,7 @@ def create_new_product(db: Session, schema: ProductCreate) -> Product:
 
 
 def update_product(db: Session, product: Product, schema: ProductUpdate) -> Product:
-    """Update an existing product.
-
-    Returns the updated SQLAlchemy ``Product`` model.
-    """
+    """Оновлює товар. Повертає оновлений SQLAlchemy ``Product``."""
     data = schema.model_dump(exclude_unset=True)
     try:
         updated = product_repo.update_product(db, product, data)
@@ -73,11 +68,7 @@ def update_product(db: Session, product: Product, schema: ProductUpdate) -> Prod
 
 
 def delete_product(db: Session, product: Product) -> None:
-    """Delete a product.
-
-    The caller (router / ``get_db`` lifecycle) is responsible for committing
-    the transaction.
-    """
+    """Видаляє товар. Commit виконує caller (get_db)."""
     try:
         product_repo.delete_product(db, product)
         db.flush()

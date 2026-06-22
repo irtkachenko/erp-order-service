@@ -30,7 +30,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
-    """Чекаємо, поки база даних стане доступною, повторюючи до max_retries разів."""
+    """Чекає поки БД стане доступною (до max_retries спроб)."""
     for attempt in range(1, max_retries + 1):
         try:
             with engine.connect() as conn:
@@ -51,14 +51,9 @@ def wait_for_db(max_retries: int = 30, delay: int = 2) -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Залежність FastAPI, яка надає сесію бази даних.
+    """Залежність FastAPI — надає сесію БД.
 
-    Transaction boundary:
-      * If the request handler succeeds (no exception), the session is
-        **committed** automatically — service / router code must NOT call
-        ``db.commit()`` explicitly.
-      * If any exception escapes the handler, the session is **rolled back**
-        and re-raised.
+    При успіху — commit, при помилці — rollback (сервіси не викликають commit()).
     """
     session = SessionLocal()
     try:

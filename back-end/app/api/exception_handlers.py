@@ -1,8 +1,7 @@
 """
 Обробники винятків FastAPI для підкласів AppError.
 
-Реєструються з main.py, щоб кожен підклас AppError автоматично
-перетворювався на JSON-відповідь з помилкою — без ручних try/except у роутерах.
+Автоматично перетворюють AppError на JSON-відповідь — без try/except у роутерах.
 """
 
 import logging
@@ -16,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Реєструє єдиний обробник, який перехоплює всі підкласи AppError."""
+    """Реєструє єдиний обробник для всіх підкласів AppError."""
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:

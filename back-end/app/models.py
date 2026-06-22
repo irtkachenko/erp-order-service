@@ -33,7 +33,7 @@ class OrderItem(Base):
     order_id   = Column(Integer, ForeignKey("orders.id",   ondelete="CASCADE"),  nullable=False)
     product_id = Column(Integer, ForeignKey("products.id", ondelete="RESTRICT"), nullable=False)
     quantity   = Column(Integer, nullable=False, default=1)
-    unit_price = Column(Numeric(10, 2, asdecimal=True), nullable=False)  # ціна на момент замовлення
+    unit_price = Column(Numeric(10, 2, asdecimal=True), nullable=False)  # ціна на момент створення
 
     order   = relationship("Order",   back_populates="items")
     product = relationship("Product")

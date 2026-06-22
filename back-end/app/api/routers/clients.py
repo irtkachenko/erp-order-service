@@ -47,10 +47,5 @@ def get_client_orders(
     pagination: dict = Depends(get_pagination),
     db: Session = Depends(get_db),
 ):
-    """Return all orders belonging to the specified client.
-
-    Business coordination is delegated to ``client_service.get_orders_by_client()``
-    which uses the SQLAlchemy ``Client.orders`` relationship — the router
-    has no knowledge of ``order_service``.
-    """
+    
     return client_service.get_orders_by_client(db, client_id, **pagination)

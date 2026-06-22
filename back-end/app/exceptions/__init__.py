@@ -1,9 +1,4 @@
-"""Ієрархія винятків рівня застосунку.
-
-Використання::
-
-    from app.exceptions import ClientNotFound, ProductConflict
-"""
+"""Ієрархія винятків застосунку."""
 
 from .base import AppError, NotFoundError, ConflictError, BadRequestError
 from .client import ClientNotFound, ClientConflict

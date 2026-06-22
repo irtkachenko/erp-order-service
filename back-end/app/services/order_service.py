@@ -19,14 +19,14 @@ logger = logging.getLogger(__name__)
 
 
 def _validate_client(db: Session, client_id: int) -> None:
-    """Викликає ClientNotFound, якщо клієнт не існує."""
+    """Підіймає ClientNotFound, якщо клієнт відсутній."""
     client = client_repo.get_client_by_id(db, client_id)
     if client is None:
         raise ClientNotFound(client_id)
 
 
 def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
-    """Агрегує дублікати product_id."""
+    """Агрегує дублікати product_id (сумує кількість)."""
     aggregated: dict[int, int] = defaultdict(int)
     for item in order_data.items:
         aggregated[item.product_id] += item.quantity
@@ -34,7 +34,7 @@ def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
 
 
 def _validate_products(db: Session, product_ids: list[int]) -> dict[int, Product]:
-    """Отримує товари за id та викликає ProductsNotFound, якщо якихось не вистачає."""
+    """Отримує товари за id. Підіймає ProductsNotFound, якщо якихось немає."""
     products = product_repo.get_products_by_ids(db, product_ids)
     if len(products) != len(product_ids):
         found_ids = {p.id for p in products}
@@ -48,7 +48,7 @@ def _build_order_items(
     products_map: dict[int, Product],
     aggregated: dict[int, int],
 ) -> tuple[list[OrderItem], Decimal]:
-    """Створює ORM-об'єкти OrderItem та обчислює загальну суму."""
+    """Створює OrderItem та обчислює загальну суму."""
     order_items: list[OrderItem] = []
     total_price = Decimal("0.00")
 
@@ -72,7 +72,7 @@ def _build_order_items(
 def get_all_orders(
     db: Session, skip: int = 0, limit: int = 50, client_id: int | None = None
 ) -> list[Order]:
-    """Return orders as SQLAlchemy model instances."""
+    """Повертає список замовлень (SQLAlchemy model instances)."""
     if client_id is not None:
         return order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
     return order_repo.get_all_orders(db, skip=skip, limit=limit)
@@ -81,12 +81,12 @@ def get_all_orders(
 def get_client_orders(
     db: Session, client_id: int, skip: int = 0, limit: int = 50
 ) -> list[Order]:
-    """Return orders for a specific client as SQLAlchemy model instances."""
+    """Повертає замовлення конкретного клієнта."""
     return get_all_orders(db, skip=skip, limit=limit, client_id=client_id)
 
 
 def require_order(db: Session, order_id: int) -> Order:
-    """Повертає замовлення або викликає OrderNotFound."""
+    """Повертає замовлення або підіймає OrderNotFound."""
     order = order_repo.get_order_by_id(db, order_id)
     if order is None:
         raise OrderNotFound(order_id)
@@ -94,25 +94,24 @@ def require_order(db: Session, order_id: int) -> Order:
 
 
 def create_new_order(db: Session, order_data: OrderCreate) -> Order:
-    """Create a new order with full validation and price snapshotting.
+    """Створює замовлення з валідацією та фіксацією цін.
 
-    Returns the SQLAlchemy ``Order`` model (not a response schema).
-    The caller (router / ``get_db`` lifecycle) is responsible for committing
-    the transaction.
+    Повертає SQLAlchemy ``Order`` (не response schema).
+    Commit виконує caller (get_db).
     """
-    # ── 1. Перевірка існування клієнта ──────────────────────────────────
+    # ── 1. Перевірка клієнта ────────────────────────────────────────────
     _validate_client(db, order_data.client_id)
 
-    # ── 2. Агрегація дублікатів продуктів ───────────────────────────────
+    # ── 2. Агрегація дублікатів ─────────────────────────────────────────
     aggregated = _aggregate_items(order_data)
 
-    # ── 3. Перевірка існування товарів ──────────────────────────────────
+    # ── 3. Перевірка товарів ────────────────────────────────────────────
     products_map = _validate_products(db, list(aggregated.keys()))
 
-    # ── 4. Збірка рядків замовлення та фінансовий розрахунок ────────────
+    # ── 4. Розрахунок ───────────────────────────────────────────────────
     order_items, total_price = _build_order_items(products_map, aggregated)
 
-    # ── 5. Збереження замовлення ────────────────────────────────────────
+    # ── 5. Збереження ───────────────────────────────────────────────────
     order = Order(
         client_id=order_data.client_id,
         total_price=total_price,
@@ -133,10 +132,7 @@ def create_new_order(db: Session, order_data: OrderCreate) -> Order:
 
 
 def delete_order(db: Session, order: Order) -> None:
-    """Delete an order.
-
-    The caller (router / ``get_db`` lifecycle) is responsible for committing.
-    """
+    """Видаляє замовлення. Commit виконує caller (get_db)."""
     try:
         order_repo.delete_order(db, order)
         db.flush()

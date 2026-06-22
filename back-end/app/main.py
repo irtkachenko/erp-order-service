@@ -16,7 +16,7 @@ frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
 async def lifespan(app: FastAPI):
     if not os.getenv("TESTING"):
         wait_for_db()
-        logging.info("Database connection verified. Run Alembic migrations before startup.")
+        logging.info("БД підключено. Запустіть міграції Alembic перед стартом.")
     
     yield 
     
@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Light ERP — Order Service",
-    description="Модуль обліку замовлень",
+    description="Модуль обліку замовлень",  
     version="0.1.0",
     lifespan=lifespan, 
 )
@@ -37,10 +37,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Реєструємо глобальні обробники винятків
+# Глобальні обробники винятків
 register_exception_handlers(app)
 
-# Реєструємо роутери
+# Роутери
 app.include_router(clients.router)
 app.include_router(products.router)
 app.include_router(orders.router)

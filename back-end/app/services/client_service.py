@@ -12,17 +12,14 @@ logger = logging.getLogger(__name__)
 
 
 def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]:
-    """Return all clients as SQLAlchemy model instances."""
+    """Повертає всіх клієнтів."""
     return client_repo.get_all_clients(db, skip=skip, limit=limit)
 
 
 def get_orders_by_client(
     db: Session, client_id: int, skip: int = 0, limit: int = 50
 ) -> list[Order]:
-    """Return all orders belonging to the given client using SQLAlchemy relationship.
-
-    Raises ``ClientNotFound`` if the client does not exist.
-    """
+    """Повертає замовлення клієнта через relationship. Підіймає ClientNotFound, якщо клієнт відсутній."""
     client = client_repo.get_client_by_id(db, client_id)
     if client is None:
         raise ClientNotFound(client_id)
@@ -32,7 +29,7 @@ def get_orders_by_client(
 
 
 def require_client(db: Session, client_id: int) -> Client:
-    """Повертає клієнта або викликає ClientNotFound."""
+    """Повертає клієнта або підіймає ClientNotFound."""
     client = client_repo.get_client_by_id(db, client_id)
     if client is None:
         raise ClientNotFound(client_id)
@@ -40,9 +37,9 @@ def require_client(db: Session, client_id: int) -> Client:
 
 
 def create_new_client(db: Session, schema: ClientCreate) -> Client:
-    """Create a new client with duplicate email/phone validation.
+    """Створює клієнта з перевіркою на дублікат email/phone.
 
-    Returns the SQLAlchemy ``Client`` model (not a response schema).
+    Повертає SQLAlchemy ``Client``. Commit виконує caller (get_db).
     """
     existing = client_repo.get_client_by_email_or_phone(
         db,
@@ -72,10 +69,7 @@ def create_new_client(db: Session, schema: ClientCreate) -> Client:
 
 
 def update_client(db: Session, client: Client, schema: ClientUpdate) -> Client:
-    """Update an existing client.
-
-    Returns the updated SQLAlchemy ``Client`` model.
-    """
+    """Оновлює клієнта. Повертає оновлений SQLAlchemy ``Client``."""
     data = schema.model_dump(exclude_unset=True)
     try:
         updated = client_repo.update_client(db, client, data)
@@ -92,10 +86,7 @@ def update_client(db: Session, client: Client, schema: ClientUpdate) -> Client:
 
 
 def delete_client(db: Session, client: Client) -> None:
-    """Delete a client.
-
-    The caller (router / ``get_db`` lifecycle) is responsible for committing.
-    """
+    """Видаляє клієнта. Commit виконує caller (get_db)."""
     try:
         client_repo.delete_client(db, client)
         db.flush()
