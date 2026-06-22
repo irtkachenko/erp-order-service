@@ -25,4 +25,4 @@ class ProductResponse(BaseModel):
 
     @field_serializer("price")
     def serialize_decimal(self, v: Decimal, _info) -> str:
-        return str(v)
+        return f"{v:.2f}"

@@ -1,6 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.exc import IntegrityError
 from app.models import Order, OrderItem
+from app.exceptions import OrderConflict
 
 
 def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
@@ -37,17 +39,19 @@ def get_orders_by_client_id(
     return list(db.scalars(stmt).all())
 
 
-def save_order(db: Session, order: Order) -> Order:
+def save_order(db: Session, order: Order) -> None:
+    """Додає замовлення в сесію та виконує flush."""
     db.add(order)
-    db.flush()
-    stmt = (
-        select(Order)
-        .options(selectinload(Order.items).joinedload(OrderItem.product))
-        .where(Order.id == order.id)
-    )
-    return db.scalars(stmt).first()
+    try:
+        db.flush()
+    except IntegrityError as e:
+        raise OrderConflict("Не вдалося створити замовлення через помилку цілісності даних.") from e
 
 
 def delete_order(db: Session, order: Order) -> None:
+    """Позначає замовлення на видалення та виконує flush."""
     db.delete(order)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as e:
+        raise OrderConflict("Не вдалося видалити замовлення через наявність пов'язаних даних.") from e

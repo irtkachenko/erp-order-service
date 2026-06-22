@@ -31,5 +31,4 @@ def delete_order(
     order_id: int,
     db: Session = Depends(get_db),
 ):
-    order = order_service.require_order(db, order_id)
-    order_service.delete_order(db, order)
+    order_service.delete_existing_order(db, order_id)

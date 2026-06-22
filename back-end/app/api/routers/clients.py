@@ -28,8 +28,7 @@ def update_client(
     schema: ClientUpdate,
     db: Session = Depends(get_db),
 ):
-    client = client_service.require_client(db, client_id)
-    return client_service.update_client(db, client, schema)
+    return client_service.update_existing_client(db, client_id, schema)
 
 
 @router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -37,8 +36,7 @@ def delete_client(
     client_id: int,
     db: Session = Depends(get_db),
 ):
-    client = client_service.require_client(db, client_id)
-    client_service.delete_client(db, client)
+    client_service.delete_existing_client(db, client_id)
 
 
 @router.get("/{client_id}/orders", response_model=list[OrderResponse])
@@ -47,5 +45,4 @@ def get_client_orders(
     pagination: dict = Depends(get_pagination),
     db: Session = Depends(get_db),
 ):
-    
     return client_service.get_orders_by_client(db, client_id, **pagination)

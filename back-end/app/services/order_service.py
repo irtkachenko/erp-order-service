@@ -3,7 +3,6 @@ from collections import defaultdict
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
 from app.schemas import OrderCreate
 from app.repositories import client_repo, product_repo, order_repo
@@ -12,7 +11,6 @@ from app.exceptions import (
     ClientNotFound,
     OrderNotFound,
     ProductsNotFound,
-    OrderConflict,
 )
 
 logger = logging.getLogger(__name__)
@@ -69,23 +67,7 @@ def _build_order_items(
     return order_items, total_price
 
 
-def get_all_orders(
-    db: Session, skip: int = 0, limit: int = 50, client_id: int | None = None
-) -> list[Order]:
-    """Повертає список замовлень (SQLAlchemy model instances)."""
-    if client_id is not None:
-        return order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
-    return order_repo.get_all_orders(db, skip=skip, limit=limit)
-
-
-def get_client_orders(
-    db: Session, client_id: int, skip: int = 0, limit: int = 50
-) -> list[Order]:
-    """Повертає замовлення конкретного клієнта."""
-    return get_all_orders(db, skip=skip, limit=limit, client_id=client_id)
-
-
-def require_order(db: Session, order_id: int) -> Order:
+def _require_order(db: Session, order_id: int) -> Order:
     """Повертає замовлення або підіймає OrderNotFound."""
     order = order_repo.get_order_by_id(db, order_id)
     if order is None:
@@ -93,12 +75,17 @@ def require_order(db: Session, order_id: int) -> Order:
     return order
 
 
-def create_new_order(db: Session, order_data: OrderCreate) -> Order:
-    """Створює замовлення з валідацією та фіксацією цін.
+def get_all_orders(
+    db: Session, skip: int = 0, limit: int = 50, client_id: int | None = None
+) -> list[Order]:
+    """Повертає список замовлень."""
+    if client_id is not None:
+        return order_repo.get_orders_by_client_id(db, client_id, skip=skip, limit=limit)
+    return order_repo.get_all_orders(db, skip=skip, limit=limit)
 
-    Повертає SQLAlchemy ``Order`` (не response schema).
-    Commit виконує caller (get_db).
-    """
+
+def create_new_order(db: Session, order_data: OrderCreate) -> Order:
+    """Створює замовлення з валідацією та фіксацією цін."""
     # ── 1. Перевірка клієнта ────────────────────────────────────────────
     _validate_client(db, order_data.client_id)
 
@@ -118,28 +105,11 @@ def create_new_order(db: Session, order_data: OrderCreate) -> Order:
         items=order_items,
     )
 
-    try:
-        saved = order_repo.save_order(db, order)
-        db.flush()
-        return saved
-    except IntegrityError:
-        db.rollback()
-        logger.exception(
-            "Order creation failed (client_id=%d)",
-            order_data.client_id,
-        )
-        raise OrderConflict("Не вдалося створити замовлення через помилку цілісності даних.")
+    order_repo.save_order(db, order)
+    return order
 
 
-def delete_order(db: Session, order: Order) -> None:
-    """Видаляє замовлення. Commit виконує caller (get_db)."""
-    try:
-        order_repo.delete_order(db, order)
-        db.flush()
-    except IntegrityError:
-        db.rollback()
-        logger.exception(
-            "Order deletion failed (id=%d)",
-            order.id,
-        )
-        raise OrderConflict("Не вдалося видалити замовлення через наявність пов'язаних даних.")
+def delete_existing_order(db: Session, order_id: int) -> None:
+    """Видаляє замовлення. Підіймає OrderNotFound, якщо замовлення відсутнє."""
+    order = _require_order(db, order_id)
+    order_repo.delete_order(db, order)

@@ -28,8 +28,7 @@ def update_product(
     schema: ProductUpdate,
     db: Session = Depends(get_db),
 ):
-    product = product_service.require_product(db, product_id)
-    return product_service.update_product(db, product, schema)
+    return product_service.update_existing_product(db, product_id, schema)
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -37,5 +36,4 @@ def delete_product(
     product_id: int,
     db: Session = Depends(get_db),
 ):
-    product = product_service.require_product(db, product_id)
-    product_service.delete_product(db, product)
+    product_service.delete_existing_product(db, product_id)
