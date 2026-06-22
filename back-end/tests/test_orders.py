@@ -203,6 +203,31 @@ def test_order_validation_rejects_empty_items_and_invalid_quantities(client):
     assert invalid_product_id.status_code == 422
 
 
+def test_concurrent_order_creation_race_condition(client):
+    """Перевіряє, що при конкурентному створенні замовлень не виникає помилок
+    через одночасне зменшення кількості товару (якщо б був сток)."""
+    customer = create_client(client)
+    product = create_product(client, "Chair", 20.00)
+
+    import concurrent.futures
+
+    def create_order(_):
+        response = client.post(
+            "/orders/",
+            json={
+                "client_id": customer["id"],
+                "items": [{"product_id": product["id"], "quantity": 1}],
+            },
+        )
+        return response.status_code
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+        statuses = list(executor.map(create_order, range(5)))
+
+    created = [s for s in statuses if s == 201]
+    assert len(created) == 5, f"Expected 5 created, got {len(created)}: {statuses}"
+
+
 def test_failed_order_creation_does_not_persist_partial_order(client):
     customer = create_client(client)
     existing_product = create_product(client, "Chair", 20.00)

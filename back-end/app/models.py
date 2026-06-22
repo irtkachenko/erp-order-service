@@ -31,7 +31,7 @@ class OrderItem(Base):
 
     id         = Column(Integer, primary_key=True, index=True)
     order_id   = Column(Integer, ForeignKey("orders.id",   ondelete="CASCADE"),  nullable=False)
-    product_id = Column(Integer, ForeignKey("products.id", ondelete="RESTRICT"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True)
     quantity   = Column(Integer, nullable=False, default=1)
     unit_price = Column(Numeric(10, 2, asdecimal=True), nullable=False)  # ціна на момент створення
 
@@ -43,7 +43,7 @@ class Order(Base):
     __tablename__ = "orders"
 
     id          = Column(Integer, primary_key=True, index=True)
-    client_id   = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False)
+    client_id   = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
     total_price = Column(Numeric(10, 2, asdecimal=True), nullable=False, default=0)
 
     client = relationship("Client", back_populates="orders")

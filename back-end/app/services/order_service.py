@@ -32,8 +32,9 @@ def _aggregate_items(order_data: OrderCreate) -> dict[int, int]:
 
 
 def _validate_products(db: Session, product_ids: list[int]) -> dict[int, Product]:
-    """Отримує товари за id. Підіймає ProductsNotFound, якщо якихось немає."""
-    products = product_repo.get_products_by_ids(db, product_ids)
+    """Отримує товари за id з блокуванням рядків (FOR UPDATE).
+    Підіймає ProductsNotFound, якщо якихось немає."""
+    products = product_repo.get_products_by_ids(db, product_ids, for_update=True)
     if len(products) != len(product_ids):
         found_ids = {p.id for p in products}
         missing = sorted(set(product_ids) - found_ids)

@@ -7,6 +7,7 @@ from app.schemas import ProductCreate, ProductUpdate
 from app.repositories import product_repo
 from app.models import Product
 from app.exceptions import ProductNotFound, ProductConflict
+from app.common.cache import products_cache
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +28,15 @@ def _require_product(db: Session, product_id: int) -> Product:
 
 
 def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[Product]:
-    """Повертає всі товари."""
-    return product_repo.get_all_products(db, skip=skip, limit=limit)
+    """Повертає всі товари з кешуванням (TTL 60 с)."""
+    cache_key = f"all:{skip}:{limit}"
+    if cache_key in products_cache:
+        logger.debug("Cache hit for products")
+        return products_cache[cache_key]
+
+    products = product_repo.get_all_products(db, skip=skip, limit=limit)
+    products_cache[cache_key] = products
+    return products
 
 
 def create_new_product(db: Session, schema: ProductCreate) -> Product:
@@ -44,6 +52,7 @@ def create_new_product(db: Session, schema: ProductCreate) -> Product:
         if not product_repo.get_product_by_sku(db, sku):
             product = Product(**schema.model_dump(), sku=sku)
             product_repo.create_product(db, product)
+            products_cache.clear()
             return product
 
         logger.warning("SKU collision (%s), retrying…", sku)
@@ -56,6 +65,7 @@ def update_existing_product(db: Session, product_id: int, schema: ProductUpdate)
     product = _require_product(db, product_id)
     data = schema.model_dump(exclude_unset=True)
     product_repo.update_product(db, product, data)
+    products_cache.clear()
     return product
 
 
@@ -63,3 +73,4 @@ def delete_existing_product(db: Session, product_id: int) -> None:
     """Видаляє товар. Підіймає ProductNotFound, якщо товар відсутній."""
     product = _require_product(db, product_id)
     product_repo.delete_product(db, product)
+    products_cache.clear()

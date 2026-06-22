@@ -6,6 +6,7 @@ from app.schemas import ClientCreate, ClientUpdate
 from app.repositories import client_repo, order_repo
 from app.models import Client, Order
 from app.exceptions import ClientNotFound, ClientConflict
+from app.common.cache import clients_cache
 
 logger = logging.getLogger(__name__)
 
@@ -19,8 +20,15 @@ def _require_client(db: Session, client_id: int) -> Client:
 
 
 def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]:
-    """Повертає всіх клієнтів."""
-    return client_repo.get_all_clients(db, skip=skip, limit=limit)
+    """Повертає всіх клієнтів з кешуванням (TTL 60 с)."""
+    cache_key = f"all:{skip}:{limit}"
+    if cache_key in clients_cache:
+        logger.debug("Cache hit for clients")
+        return clients_cache[cache_key]
+
+    clients = client_repo.get_all_clients(db, skip=skip, limit=limit)
+    clients_cache[cache_key] = clients
+    return clients
 
 
 def get_orders_by_client(
@@ -50,6 +58,7 @@ def create_new_client(db: Session, schema: ClientCreate) -> Client:
 
     client = Client(**schema.model_dump())
     client_repo.create_client(db, client)
+    clients_cache.clear()
     return client
 
 
@@ -58,6 +67,7 @@ def update_existing_client(db: Session, client_id: int, schema: ClientUpdate) ->
     client = _require_client(db, client_id)
     data = schema.model_dump(exclude_unset=True)
     client_repo.update_client(db, client, data)
+    clients_cache.clear()
     return client
 
 
@@ -65,3 +75,4 @@ def delete_existing_client(db: Session, client_id: int) -> None:
     """Видаляє клієнта. Підіймає ClientNotFound, якщо клієнт відсутній."""
     client = _require_client(db, client_id)
     client_repo.delete_client(db, client)
+    clients_cache.clear()

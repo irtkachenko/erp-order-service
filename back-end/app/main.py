@@ -8,7 +8,11 @@ from app.database import wait_for_db
 from app.api.routers import clients, products, orders
 from app.api.exception_handlers import register_exception_handlers
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
 
 frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
 

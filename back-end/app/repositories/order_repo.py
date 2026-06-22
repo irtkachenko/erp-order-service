@@ -1,8 +1,12 @@
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.exc import IntegrityError
 from app.models import Order, OrderItem
 from app.exceptions import OrderConflict
+
+logger = logging.getLogger(__name__)
 
 
 def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
@@ -17,12 +21,12 @@ def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
 
 
 def get_order_by_id(db: Session, order_id: int) -> Order | None:
-    return (
-        db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product))
-        .filter(Order.id == order_id)
-        .first()
+    stmt = (
+        select(Order)
+        .options(selectinload(Order.items).joinedload(OrderItem.product))
+        .where(Order.id == order_id)
     )
+    return db.scalar(stmt)
 
 
 def get_orders_by_client_id(
@@ -45,6 +49,7 @@ def save_order(db: Session, order: Order) -> None:
     try:
         db.flush()
     except IntegrityError as e:
+        logger.warning("IntegrityError saving order for client_id=%d: %s", order.client_id, e)
         raise OrderConflict("Не вдалося створити замовлення через помилку цілісності даних.") from e
 
 
@@ -54,4 +59,5 @@ def delete_order(db: Session, order: Order) -> None:
     try:
         db.flush()
     except IntegrityError as e:
+        logger.warning("IntegrityError deleting order id=%d: %s", order.id, e)
         raise OrderConflict("Не вдалося видалити замовлення через наявність пов'язаних даних.") from e

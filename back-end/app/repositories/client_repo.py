@@ -1,8 +1,12 @@
-from sqlalchemy import or_
+import logging
+
+from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.models import Client
 from app.exceptions import ClientConflict
+
+logger = logging.getLogger(__name__)
 
 
 def get_client_by_id(db: Session, client_id: int) -> Client | None:
@@ -15,11 +19,18 @@ def get_client_by_email_or_phone(
     conditions = [Client.email == email]
     if phone:
         conditions.append(Client.phone == phone)
-    return db.query(Client).filter(or_(*conditions)).first()
+    stmt = select(Client).where(or_(*conditions))
+    return db.scalar(stmt)
 
 
 def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]:
-    return db.query(Client).order_by(Client.id.asc()).offset(skip).limit(limit).all()
+    stmt = (
+        select(Client)
+        .order_by(Client.id.asc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).all())
 
 
 def create_client(db: Session, client: Client) -> None:
@@ -28,6 +39,7 @@ def create_client(db: Session, client: Client) -> None:
     try:
         db.flush()
     except IntegrityError as e:
+        logger.warning("IntegrityError creating client email=%s: %s", client.email, e)
         raise ClientConflict("Клієнт з таким email або телефоном вже існує.") from e
 
 
@@ -38,6 +50,7 @@ def update_client(db: Session, client: Client, data: dict) -> None:
     try:
         db.flush()
     except IntegrityError as e:
+        logger.warning("IntegrityError updating client id=%d: %s", client.id, e)
         raise ClientConflict("Клієнт з таким email або телефоном вже існує.") from e
 
 
@@ -47,4 +60,5 @@ def delete_client(db: Session, client: Client) -> None:
     try:
         db.flush()
     except IntegrityError as e:
+        logger.warning("IntegrityError deleting client id=%d: %s", client.id, e)
         raise ClientConflict("Не вдалося видалити клієнта.") from e
