@@ -2,7 +2,7 @@
 
 Модуль обліку замовлень. Python / FastAPI / PostgreSQL + Next.js 14 / React / Tailwind CSS.
 
-## 🚀 Запуск проекут в докері (Docker Compose)
+## 🚀 Запуск проекту в Docker
 
 ```bash
 docker compose up -d
@@ -18,6 +18,15 @@ docker compose up -d
 
 Код бекенду і фронтенду монтується з хости — зміни підхоплюються автоматично (hot-reload).
 У dev-оточенні також доступний Adminer (http://localhost:8080) — веб-інтерфейс для перегляду PostgreSQL.
+
+### Інші корисні команди
+
+| Команда | Опис |
+|---------|------|
+| `docker compose down` | Зупинити проект |
+| `docker compose logs -f` | Логи всіх сервісів |
+| `docker compose up -d --build` | Перебудувати та запустити |
+| `docker compose build --no-cache backend` | Перебудувати бекенд без кешу |
 
 ## 📁 Структура
 
