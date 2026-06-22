@@ -71,6 +71,20 @@ def update_existing_client(db: Session, client_id: int, schema: ClientUpdate) ->
     """Оновлює клієнта. Підіймає ClientNotFound, якщо клієнт відсутній."""
     client = _require_client(db, client_id)
     data = schema.model_dump(exclude_unset=True)
+
+    # Перевірка на дублікат email/phone до оновлення
+    if "email" in data or "phone" in data:
+        existing = client_repo.get_client_by_email_or_phone(
+            db,
+            email=data.get("email", client.email),
+            phone=data.get("phone", client.phone),
+        )
+        if existing and existing.id != client_id:
+            if existing.email == data.get("email", client.email):
+                raise ClientConflict("Клієнт з таким email вже існує.")
+            if existing.phone and existing.phone == data.get("phone", client.phone):
+                raise ClientConflict("Клієнт з таким номером телефону вже існує.")
+
     client_repo.update_client(db, client, data)
     clients_cache.clear()
     return client

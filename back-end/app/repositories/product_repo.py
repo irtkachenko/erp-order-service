@@ -59,9 +59,10 @@ def update_product(db: Session, product: Product, data: dict) -> None:
 
 def delete_product(db: Session, product: Product) -> None:
     """Позначає товар на видалення та виконує flush."""
+    product_id = product.id  # зберігаємо до flush, щоб уникнути PendingRollbackError
     db.delete(product)
     try:
         db.flush()
     except IntegrityError as e:
-        logger.warning("IntegrityError deleting product id=%d: %s", product.id, e)
+        logger.warning("IntegrityError deleting product id=%d: %s", product_id, e)
         raise ProductConflict("Cannot delete product that is referenced by existing orders.") from e

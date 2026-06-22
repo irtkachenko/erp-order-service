@@ -16,9 +16,16 @@ from app.exceptions import (
 logger = logging.getLogger(__name__)
 
 
-def _validate_client(db: Session, client_id: int) -> None:
-    """Підіймає ClientNotFound, якщо клієнт відсутній."""
-    client = client_repo.get_client_by_id(db, client_id)
+def _validate_client(db: Session, client_id: int, for_update: bool = False) -> None:
+    """Підіймає ClientNotFound, якщо клієнт відсутній.
+    
+    Якщо for_update=True — блокує рядок клієнта (FOR UPDATE),
+    щоб запобігти race condition з видаленням під час створення замовлення.
+    """
+    if for_update:
+        client = client_repo.get_client_by_id_with_lock(db, client_id)
+    else:
+        client = client_repo.get_client_by_id(db, client_id)
     if client is None:
         raise ClientNotFound(client_id)
 
@@ -87,8 +94,8 @@ def get_all_orders(
 
 def create_new_order(db: Session, order_data: OrderCreate) -> Order:
     """Створює замовлення з валідацією та фіксацією цін."""
-    # ── 1. Перевірка клієнта ────────────────────────────────────────────
-    _validate_client(db, order_data.client_id)
+    # ── 1. Перевірка клієнта (з блокуванням рядка) ──────────────────────
+    _validate_client(db, order_data.client_id, for_update=True)
 
     # ── 2. Агрегація дублікатів ─────────────────────────────────────────
     aggregated = _aggregate_items(order_data)

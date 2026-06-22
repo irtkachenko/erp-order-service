@@ -1,10 +1,9 @@
 import logging
-import os  
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from app.database import wait_for_db
@@ -29,7 +28,18 @@ async def lifespan(app: FastAPI):
     
     logging.info("Shutting down application...")
 
-limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"])
+def _rate_limit_key(request: Request) -> str:
+    """Визначає IP клієнта з урахуванням reverse proxy (X-Forwarded-For)."""
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    real_ip = request.headers.get("X-Real-IP")
+    if real_ip:
+        return real_ip.strip()
+    return request.client.host if request.client else "unknown"
+
+
+limiter = Limiter(key_func=_rate_limit_key, default_limits=["60/minute"])
 
 app = FastAPI(
     title="Light ERP — Order Service",

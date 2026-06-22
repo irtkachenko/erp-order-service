@@ -14,7 +14,11 @@ engine_options = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
     engine_options["connect_args"] = {"check_same_thread": False}
 else:
-    engine_options.update({"pool_size": 5, "max_overflow": 10})
+    engine_options.update({
+        "pool_size": 20,
+        "max_overflow": 30,
+        "pool_timeout": 30,
+    })
 
 engine = create_engine(DATABASE_URL, **engine_options)
 
