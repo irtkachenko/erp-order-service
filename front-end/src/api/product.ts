@@ -26,8 +26,12 @@ export interface ProductUpdate {
 // ──────────────────────────────────────────────
 //  Функції API
 // ──────────────────────────────────────────────
-export async function getProducts(options?: RequestInit): Promise<Product[]> {
-  return request<Product[]>("/products/", options);
+export async function getProducts(
+  skip: number = 0,
+  limit: number = 50,
+  options?: RequestInit,
+): Promise<Product[]> {
+  return request<Product[]>(`/products/?skip=${skip}&limit=${limit}`, options);
 }
 
 export async function createProduct(data: ProductCreate): Promise<Product> {

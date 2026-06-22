@@ -17,6 +17,14 @@ def list_products(
     return product_service.get_all_products(db, **pagination)
 
 
+@router.get("/{product_id}", response_model=ProductResponse)
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    return product_service.get_product_by_id(db, product_id)
+
+
 @router.post("/", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
 def create_product(schema: ProductCreate, db: Session = Depends(get_db)):
     return product_service.create_new_product(db, schema)

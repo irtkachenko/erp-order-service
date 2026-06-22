@@ -25,8 +25,12 @@ export interface ClientUpdate {
 // ──────────────────────────────────────────────
 //  Функції API
 // ──────────────────────────────────────────────
-export async function getClients(options?: RequestInit): Promise<Client[]> {
-  return request<Client[]>("/clients/", options);
+export async function getClients(
+  skip: number = 0,
+  limit: number = 50,
+  options?: RequestInit,
+): Promise<Client[]> {
+  return request<Client[]>(`/clients/?skip=${skip}&limit=${limit}`, options);
 }
 
 export async function createClient(data: ClientCreate): Promise<Client> {

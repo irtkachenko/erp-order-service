@@ -5,6 +5,7 @@ psycopg2-binary==2.9.10
 pydantic[email]==2.10.4
 python-dotenv==1.0.1
 cachetools==5.5.0
+slowapi==0.1.9
 
 # Testing
 pytest==8.3.4

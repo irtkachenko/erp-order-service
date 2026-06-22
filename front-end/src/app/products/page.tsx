@@ -12,7 +12,7 @@ export default function ProductsPage() {
 
   const fetchProducts = useCallback(async (signal?: AbortSignal) => {
     try {
-      const data = await getProducts({ signal });
+      const data = await getProducts(0, 50, { signal });
       setProducts(data);
     } catch (err: any) {
       if (err.name !== "AbortError") {
@@ -143,38 +143,50 @@ export default function ProductsPage() {
         )}
       </div>
 
-      {/* Модальне вікно створення товару */}
+      {/* Модальне вікно створення/редагування товару */}
       {showForm && (
-        <CreateProductModal
+        <ProductModal
+          mode="create"
           onClose={() => setShowForm(false)}
-          onCreated={() => fetchProducts()}
+          onDone={() => fetchProducts()}
         />
       )}
 
-      {/* Модальне вікно редагування товару */}
       {editingProduct && (
-        <EditProductModal
+        <ProductModal
           product={editingProduct}
+          mode="edit"
           onClose={() => setEditingProduct(null)}
-          onUpdated={() => fetchProducts()}
+          onDone={() => fetchProducts()}
         />
       )}
     </div>
   );
 }
 
-function CreateProductModal({
+type ProductModalMode = "create" | "edit";
+
+function ProductModal({
+  product,
+  mode,
   onClose,
-  onCreated,
+  onDone,
 }: {
+  product?: Product;
+  mode: ProductModalMode;
   onClose: () => void;
-  onCreated: () => void;
+  onDone: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
+  const [name, setName] = useState(product?.name ?? "");
+  const [description, setDescription] = useState(product?.description ?? "");
+  const [price, setPrice] = useState(product?.price ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const isEdit = mode === "edit";
+  const title = isEdit ? "Edit Product" : "New Product";
+  const submitLabel = isEdit ? "Save Changes" : "Create Product";
+  const submittingLabel = isEdit ? "Saving…" : "Creating…";
 
   const handleSubmit = async () => {
     setError(null);
@@ -192,16 +204,20 @@ function CreateProductModal({
 
     setSubmitting(true);
     try {
-      const data: ProductCreate = {
+      const data = {
         name: name.trim(),
         description: description.trim() || null,
         price: priceNum,
       };
-      await createProduct(data);
-      onCreated();
+      if (isEdit && product) {
+        await updateProduct(product.id, data);
+      } else {
+        await createProduct(data as ProductCreate);
+      }
+      onDone();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create product.");
+      setError(err.message || `Failed to ${isEdit ? "update" : "create"} product.`);
     } finally {
       setSubmitting(false);
     }
@@ -210,9 +226,8 @@ function CreateProductModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-50">New Product</h2>
+          <h2 className="text-lg font-semibold text-zinc-50">{title}</h2>
           <button
             onClick={onClose}
             className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
@@ -221,18 +236,14 @@ function CreateProductModal({
           </button>
         </div>
 
-        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Назва */}
         <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Name
-          </label>
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">Name</label>
           <input
             type="text"
             value={name}
@@ -242,7 +253,6 @@ function CreateProductModal({
           />
         </div>
 
-        {/* Опис */}
         <div className="mb-4">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Description <span className="text-zinc-600">(optional)</span>
@@ -256,15 +266,10 @@ function CreateProductModal({
           />
         </div>
 
-        {/* Ціна */}
         <div className="mb-5">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Price
-          </label>
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">Price</label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
-              $
-            </span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">$</span>
             <input
               type="number"
               step="0.01"
@@ -277,7 +282,6 @@ function CreateProductModal({
           </div>
         </div>
 
-        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}
@@ -290,150 +294,8 @@ function CreateProductModal({
             disabled={submitting}
             className="flex items-center gap-2 rounded-md bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-50"
           >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            {submitting ? "Creating…" : "Create Product"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EditProductModal({
-  product,
-  onClose,
-  onUpdated,
-}: {
-  product: Product;
-  onClose: () => void;
-  onUpdated: () => void;
-}) {
-  const [name, setName] = useState(product.name);
-  const [description, setDescription] = useState(product.description || "");
-  const [price, setPrice] = useState(product.price);
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    setError(null);
-
-    if (!name.trim()) {
-      setError("Product name is required.");
-      return;
-    }
-
-    const priceNum = parseFloat(price);
-    if (isNaN(priceNum) || priceNum <= 0) {
-      setError("Price must be a positive number.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await updateProduct(product.id, {
-        name: name.trim(),
-        description: description.trim() || null,
-        price: priceNum,
-      });
-      onUpdated();
-      onClose();
-    } catch (err: any) {
-      setError(err.message || "Failed to update product.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Заголовок */}
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-50">Edit Product</h2>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Помилка */}
-        {error && (
-          <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
-            {error}
-          </div>
-        )}
-
-        {/* Назва */}
-        <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Name
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-          />
-        </div>
-
-        {/* Опис */}
-        <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Description <span className="text-zinc-600">(optional)</span>
-          </label>
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-          />
-        </div>
-
-        {/* Ціна */}
-        <div className="mb-5">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Price
-          </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
-              $
-            </span>
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-7 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-            />
-          </div>
-        </div>
-
-        {/* Дії */}
-        <div className="flex items-center justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="rounded-md px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="flex items-center gap-2 rounded-md bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-50"
-          >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            {submitting ? "Saving…" : "Save Changes"}
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+            {submitting ? submittingLabel : submitLabel}
           </button>
         </div>
       </div>

@@ -31,15 +31,21 @@ export interface OrderCreate {
 // ──────────────────────────────────────────────
 //  Функції API
 // ──────────────────────────────────────────────
-export async function getOrders(options?: RequestInit): Promise<Order[]> {
-  return request<Order[]>("/orders/", options);
+export async function getOrders(
+  skip: number = 0,
+  limit: number = 50,
+  options?: RequestInit,
+): Promise<Order[]> {
+  return request<Order[]>(`/orders/?skip=${skip}&limit=${limit}`, options);
 }
 
 export async function getOrdersByClientId(
   clientId: number,
+  skip: number = 0,
+  limit: number = 50,
   options?: RequestInit,
 ): Promise<Order[]> {
-  return request<Order[]>(`/orders/?client_id=${clientId}`, options);
+  return request<Order[]>(`/orders/?client_id=${clientId}&skip=${skip}&limit=${limit}`, options);
 }
 
 export async function createOrder(data: OrderCreate): Promise<Order> {

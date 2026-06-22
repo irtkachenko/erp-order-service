@@ -19,6 +19,11 @@ def _require_client(db: Session, client_id: int) -> Client:
     return client
 
 
+def get_client_by_id(db: Session, client_id: int) -> Client:
+    """Повертає клієнта за id. Підіймає ClientNotFound, якщо клієнт відсутній."""
+    return _require_client(db, client_id)
+
+
 def get_all_clients(db: Session, skip: int = 0, limit: int = 50) -> list[Client]:
     """Повертає всіх клієнтів з кешуванням (TTL 60 с)."""
     cache_key = f"all:{skip}:{limit}"

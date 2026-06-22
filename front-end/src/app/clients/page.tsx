@@ -13,7 +13,7 @@ export default function ClientsPage() {
 
   const fetchClients = useCallback(async (signal?: AbortSignal) => {
     try {
-      const data = await getClients({ signal });
+      const data = await getClients(0, 50, { signal });
       setClients(data);
     } catch (err: any) {
       if (err.name !== "AbortError") {
@@ -106,20 +106,21 @@ export default function ClientsPage() {
         )}
       </div>
 
-      {/* Модальне вікно створення клієнта */}
+      {/* Модальне вікно створення/редагування клієнта */}
       {showForm && (
-        <CreateClientModal
+        <ClientModal
+          mode="create"
           onClose={() => setShowForm(false)}
-          onCreated={() => fetchClients()}
+          onDone={() => fetchClients()}
         />
       )}
 
-      {/* Модальне вікно редагування клієнта */}
       {editingClient && (
-        <EditClientModal
+        <ClientModal
           client={editingClient}
+          mode="edit"
           onClose={() => setEditingClient(null)}
-          onUpdated={() => fetchClients()}
+          onDone={() => fetchClients()}
         />
       )}
     </div>
@@ -254,18 +255,29 @@ function ClientRow({
   );
 }
 
-function CreateClientModal({
+type ClientModalMode = "create" | "edit";
+
+function ClientModal({
+  client,
+  mode,
   onClose,
-  onCreated,
+  onDone,
 }: {
+  client?: Client;
+  mode: ClientModalMode;
   onClose: () => void;
-  onCreated: () => void;
+  onDone: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(client?.name ?? "");
+  const [email, setEmail] = useState(client?.email ?? "");
+  const [phone, setPhone] = useState(client?.phone ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const isEdit = mode === "edit";
+  const title = isEdit ? "Edit Client" : "New Client";
+  const submitLabel = isEdit ? "Save Changes" : "Create Client";
+  const submittingLabel = isEdit ? "Saving…" : "Creating…";
 
   const handleSubmit = async () => {
     setError(null);
@@ -281,16 +293,20 @@ function CreateClientModal({
 
     setSubmitting(true);
     try {
-      const data: ClientCreate = {
+      const data = {
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim() || null,
       };
-      await createClient(data);
-      onCreated();
+      if (isEdit && client) {
+        await updateClient(client.id, data);
+      } else {
+        await createClient(data as ClientCreate);
+      }
+      onDone();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create client.");
+      setError(err.message || `Failed to ${isEdit ? "update" : "create"} client.`);
     } finally {
       setSubmitting(false);
     }
@@ -299,9 +315,8 @@ function CreateClientModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Заголовок */}
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-50">New Client</h2>
+          <h2 className="text-lg font-semibold text-zinc-50">{title}</h2>
           <button
             onClick={onClose}
             className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
@@ -310,18 +325,14 @@ function CreateClientModal({
           </button>
         </div>
 
-        {/* Помилка */}
         {error && (
           <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}
           </div>
         )}
 
-        {/* Ім'я */}
         <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Name
-          </label>
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">Name</label>
           <input
             type="text"
             value={name}
@@ -331,11 +342,8 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Електронна пошта */}
         <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Email
-          </label>
+          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">Email</label>
           <input
             type="email"
             value={email}
@@ -345,7 +353,6 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Телефон */}
         <div className="mb-5">
           <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
             Phone <span className="text-zinc-600">(optional)</span>
@@ -359,7 +366,6 @@ function CreateClientModal({
           />
         </div>
 
-        {/* Дії */}
         <div className="flex items-center justify-end gap-3">
           <button
             onClick={onClose}
@@ -372,141 +378,8 @@ function CreateClientModal({
             disabled={submitting}
             className="flex items-center gap-2 rounded-md bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-50"
           >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            {submitting ? "Creating…" : "Create Client"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EditClientModal({
-  client,
-  onClose,
-  onUpdated,
-}: {
-  client: Client;
-  onClose: () => void;
-  onUpdated: () => void;
-}) {
-  const [name, setName] = useState(client.name);
-  const [email, setEmail] = useState(client.email);
-  const [phone, setPhone] = useState(client.phone || "");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    setError(null);
-
-    if (!name.trim()) {
-      setError("Name is required.");
-      return;
-    }
-    if (!email.trim()) {
-      setError("Email is required.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await updateClient(client.id, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() || null,
-      });
-      onUpdated();
-      onClose();
-    } catch (err: any) {
-      setError(err.message || "Failed to update client.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl animate-slide-up">
-        {/* Заголовок */}
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-50">Edit Client</h2>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Помилка */}
-        {error && (
-          <div className="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
-            {error}
-          </div>
-        )}
-
-        {/* Ім'я */}
-        <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Name
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-          />
-        </div>
-
-        {/* Електронна пошта */}
-        <div className="mb-4">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Email
-          </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-          />
-        </div>
-
-        {/* Телефон */}
-        <div className="mb-5">
-          <label className="mb-1.5 block text-xs font-medium text-zinc-400 uppercase tracking-wider">
-            Phone <span className="text-zinc-600">(optional)</span>
-          </label>
-          <input
-            type="text"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-zinc-600"
-          />
-        </div>
-
-        {/* Дії */}
-        <div className="flex items-center justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="rounded-md px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="flex items-center gap-2 rounded-md bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-50"
-          >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            {submitting ? "Saving…" : "Save Changes"}
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+            {submitting ? submittingLabel : submitLabel}
           </button>
         </div>
       </div>

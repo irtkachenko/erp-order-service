@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.common.pagination import get_pagination
-from app.schemas import OrderCreate, OrderResponse
+from app.schemas import OrderCreate, OrderUpdate, OrderResponse
 from app.services import order_service
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -24,6 +24,15 @@ def create_order(
     db: Session = Depends(get_db),
 ):
     return order_service.create_new_order(db, order_data)
+
+
+@router.patch("/{order_id}", response_model=OrderResponse)
+def update_order(
+    order_id: int,
+    order_data: OrderUpdate,
+    db: Session = Depends(get_db),
+):
+    return order_service.update_existing_order(db, order_id, order_data)
 
 
 @router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT)

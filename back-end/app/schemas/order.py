@@ -7,6 +7,11 @@ class OrderItemCreate(BaseModel):
     quantity:   int = Field(1, ge=1, le=999)
 
 
+class OrderUpdate(BaseModel):
+    client_id: int | None             = Field(None, gt=0)
+    items:     list[OrderItemCreate] | None = Field(None, min_length=1)
+
+
 class OrderCreate(BaseModel):
     client_id: int                    = Field(..., gt=0)
     items:     list[OrderItemCreate]  = Field(..., min_length=1)

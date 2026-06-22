@@ -17,6 +17,14 @@ def list_clients(
     return client_service.get_all_clients(db, **pagination)
 
 
+@router.get("/{client_id}", response_model=ClientResponse)
+def get_client(
+    client_id: int,
+    db: Session = Depends(get_db),
+):
+    return client_service.get_client_by_id(db, client_id)
+
+
 @router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)
 def create_client(schema: ClientCreate, db: Session = Depends(get_db)):
     return client_service.create_new_client(db, schema)

@@ -27,6 +27,11 @@ def _require_product(db: Session, product_id: int) -> Product:
     return product
 
 
+def get_product_by_id(db: Session, product_id: int) -> Product:
+    """Повертає товар за id. Підіймає ProductNotFound, якщо товар відсутній."""
+    return _require_product(db, product_id)
+
+
 def get_all_products(db: Session, skip: int = 0, limit: int = 50) -> list[Product]:
     """Повертає всі товари з кешуванням (TTL 60 с)."""
     cache_key = f"all:{skip}:{limit}"

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.schemas import OrderCreate
+from app.schemas import OrderCreate, OrderUpdate
 from app.repositories import client_repo, product_repo, order_repo
 from app.models import Order, OrderItem, Product
 from app.exceptions import (
@@ -105,6 +105,29 @@ def create_new_order(db: Session, order_data: OrderCreate) -> Order:
         total_price=total_price,
         items=order_items,
     )
+
+    order_repo.save_order(db, order)
+    return order
+
+
+def update_existing_order(db: Session, order_id: int, order_data: OrderUpdate) -> Order:
+    """Оновлює замовлення. Підтримує зміну клієнта та/або складу товарів."""
+    order = _require_order(db, order_id)
+
+    if order_data.client_id is not None:
+        _validate_client(db, order_data.client_id)
+        order.client_id = order_data.client_id
+
+    if order_data.items is not None:
+        aggregated = _aggregate_items(order_data)
+        products_map = _validate_products(db, list(aggregated.keys()))
+        order_items, total_price = _build_order_items(products_map, aggregated)
+
+        # Замінюємо старі items на нові
+        order.items.clear()
+        for item in order_items:
+            order.items.append(item)
+        order.total_price = total_price
 
     order_repo.save_order(db, order)
     return order
